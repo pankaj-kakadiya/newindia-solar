@@ -2,7 +2,7 @@
 
 import {ChangeEvent,useEffect,useMemo,useState} from 'react'
 import * as XLSX from 'xlsx'
-import {ArrowRight,Building2,Calculator,CalendarClock,Check,ClipboardList,Download,Landmark,LayoutDashboard,MapPin,MessageCircle,Phone,Plus,RefreshCw,Save,Search,Tent,Target,Trash2,Upload,Users,X} from 'lucide-react'
+import {ArrowRight,Building2,Calculator,CalendarClock,Check,ClipboardList,Download,FileText,Landmark,LayoutDashboard,MapPin,MessageCircle,Phone,Plus,RefreshCw,Save,Search,Tent,Target,Trash2,Upload,Users,X} from 'lucide-react'
 import {supabase} from '../../../lib/supabase'
 import Toasts from '../../../components/admin/campaign/Toasts'
 import {canAdmin} from '../../../lib/adminAccess'
@@ -292,7 +292,7 @@ export default function SuryaGharCampaign(){
 
   {lead&&<div className="adminDrawerBackdrop" onClick={()=>setLead(null)}><aside className="rfqDrawer" role="dialog" aria-label="Household lead" onClick={e=>e.stopPropagation()}>
    <div className="rfqDrawerHead"><div><span className="adminEyebrow">HOUSEHOLD LEAD</span><h2>{lead.id?lead.full_name:'New household'}</h2><p>{[lead.village,lead.district].filter(Boolean).join(', ')||'Village not set'}{lead.id?` · ${stageLabel(lead.stage)}`:''}</p></div><button className="iconBtn" onClick={()=>setLead(null)} aria-label="Close"><X size={19}/></button></div>
-   <div className="rfqDrawerActions">{(lead.id?can('edit'):can('create'))&&<button className="adminBtn" onClick={saveLead} disabled={saving}><Save size={16}/>{saving?'Saving…':'Save lead'}</button>}{lead.mobile&&normalizeMobile(lead.mobile)&&<button className="adminBtn ghost" onClick={()=>whatsapp(lead)}><MessageCircle size={16}/>WhatsApp</button>}{lead.mobile&&normalizeMobile(lead.mobile)&&<a className="adminBtn ghost" href={`tel:+91${normalizeMobile(lead.mobile)}`}><Phone size={16}/>Call</a>}{lead.id&&can('delete')&&<button className="adminBtn ghost" onClick={deleteLead}><Trash2 size={16}/>Delete</button>}</div>
+   <div className="rfqDrawerActions">{(lead.id?can('edit'):can('create'))&&<button className="adminBtn" onClick={saveLead} disabled={saving}><Save size={16}/>{saving?'Saving…':'Save lead'}</button>}{lead.mobile&&normalizeMobile(lead.mobile)&&<button className="adminBtn ghost" onClick={()=>whatsapp(lead)}><MessageCircle size={16}/>WhatsApp</button>}{lead.mobile&&normalizeMobile(lead.mobile)&&<a className="adminBtn ghost" href={`tel:+91${normalizeMobile(lead.mobile)}`}><Phone size={16}/>Call</a>}{lead.id&&can('create')&&<a className="adminBtn ghost" href={`/admin/quotations?lead=${lead.id}`}><FileText size={16}/>Make quotation</a>}{lead.id&&can('delete')&&<button className="adminBtn ghost" onClick={deleteLead}><Trash2 size={16}/>Delete</button>}</div>
    <div className="rfqDrawerGrid">
     <section className="rfqDrawerSection"><h3><Users size={16}/>Household</h3><div className="rfqFormGrid">
      <label><span>Name *</span><input value={lead.full_name} onChange={e=>setLead((x:any)=>({...x,full_name:e.target.value}))}/></label>
