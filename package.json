@@ -16,6 +16,9 @@
     "test:catalogue-costs": "node --experimental-strip-types --test tests/catalogue-cost-security.test.mjs tests/admin-catalogue-costs.test.mjs"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/noto-sans-gujarati": "^5.3.0",
+    "@fontsource/poppins": "^5.3.0",
     "@supabase/supabase-js": "^2.49.1",
     "jspdf": "4.2.1",
     "lucide-react": "^0.468.0",

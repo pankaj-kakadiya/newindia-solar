@@ -128,6 +128,12 @@ const navGroups: NavGroup[] = [
         module: "campaigns",
       },
       {
+        href: "/admin/quotations",
+        label: "Solar Quotations",
+        icon: FileText,
+        module: "campaigns",
+      },
+      {
         href: "/admin/solar-data",
         label: "Solar Market Data",
         icon: Zap,

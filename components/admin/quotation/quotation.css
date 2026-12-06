@@ -1,0 +1,236 @@
+/* NewIndia rooftop solar quotation — A4 pages, screen preview and print/PDF. Everything is scoped to .nisQuote. */
+.nisQuote{--navy:#0D1B2A;--green:#1D9B54;--green2:#2FB45A;--lgreen:#EAF7EF;--gold:#FFB703;--orange:#F77F00;--gray:#687886;--line:#E2E8ED;--bg:#F5F7F9;
+ font-family:Inter,"Noto Sans Gujarati",Arial,sans-serif;color:#1f2d3a;font-size:9pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.nisQuote.gu{font-family:"Noto Sans Gujarati",Inter,Arial,sans-serif;font-size:9.6pt;line-height:1.5}
+.nisQuote *{box-sizing:border-box;margin:0;padding:0}
+.nisQuote b{font-weight:600}
+.nisQuote h1,.nisQuote h2,.nisQuote h3,.nisQuote .qKpi b,.nisQuote .qStat b,.nisQuote .qHp b,.nisQuote .qPay .big,.nisQuote .qRow.net .v,.nisQuote .qRow.total .v{font-family:Poppins,"Noto Sans Gujarati",Inter,sans-serif}
+.nisQuote .qPage{width:210mm;height:297mm;position:relative;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.nisQuote .qPage+.qPage{margin-top:8mm}
+
+/* ---- running header / footer ---- */
+.nisQuote .qHdr{display:flex;justify-content:space-between;align-items:center;padding:7mm 12mm 4mm;position:relative}
+.nisQuote .qHdr:after{content:"";position:absolute;left:0;bottom:0;height:3px;width:58%;background:linear-gradient(90deg,var(--orange),var(--gold) 40%,var(--green2))}
+.nisQuote .qHdr:before{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line)}
+.nisQuote .qHdrLogo{height:11mm;width:auto}
+.nisQuote .qHdrRef{text-align:right;font-size:8pt;color:var(--gray);line-height:1.45}
+.nisQuote .qHdrRef b{display:block;color:var(--navy);font-size:9pt}
+.nisQuote .qBody{flex:1;padding:6mm 12mm 0;display:flex;flex-direction:column;gap:4.2mm;overflow:hidden}
+.nisQuote .qFtr{height:12mm;background:var(--navy);color:#b7c4cf;display:flex;justify-content:space-between;align-items:center;padding:0 12mm;font-size:7.4pt}
+.nisQuote .qFtr b{color:#fff}
+.nisQuote .qPg{background:var(--green);color:#fff;font-weight:700;border-radius:20px;padding:2px 9px;font-size:7.6pt}
+
+/* ---- cover ---- */
+.nisQuote .qCover{background:radial-gradient(120mm 110mm at 100% 0%,rgba(255,183,3,.42),rgba(255,183,3,0) 70%),radial-gradient(150mm 120mm at 0% 100%,rgba(29,155,84,.28),rgba(29,155,84,0) 70%),linear-gradient(160deg,#0b1724,#102131 55%,#0e1f22);color:#fff;padding:0}
+.nisQuote .qCoverTop{display:flex;justify-content:space-between;align-items:flex-start;padding:14mm 14mm 0}
+.nisQuote .qLogoCard{background:#fff;border-radius:12px;padding:3.5mm 5mm;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.nisQuote .qLogoCard img{height:17mm;width:auto;display:block}
+.nisQuote .qMeta{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);border-radius:10px;padding:2.6mm 4mm;text-align:right;font-size:7.8pt;color:#c4d0da;line-height:1.75}
+.nisQuote .qMeta b{color:#fff}
+.nisQuote .qHero{padding:24mm 14mm 0}
+.nisQuote .qPill{display:inline-block;border:1px solid rgba(47,180,90,.65);background:rgba(29,155,84,.18);color:#a7e6be;border-radius:20px;padding:1.2mm 3.4mm;font-size:7.4pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.nisQuote.gu .qPill{letter-spacing:.02em;text-transform:none;font-size:8pt}
+.nisQuote .qHero h1{font-size:27pt;line-height:1.12;font-weight:700;margin:4mm 0 3.5mm;letter-spacing:-.01em}
+.nisQuote.gu .qHero h1{font-size:24pt;line-height:1.3}
+.nisQuote .qHero h1 em{font-style:normal;color:var(--gold)}
+.nisQuote .qHeroRow{display:grid;grid-template-columns:1fr 62mm;gap:6mm;align-items:center}
+.nisQuote .qLead{font-size:10pt;color:#d5dee6;line-height:1.55}
+.nisQuote .qPrep{margin-top:4mm;font-size:8.6pt;color:#c4d0da}
+.nisQuote .qPrep b{color:#fff;font-size:10.4pt;font-family:Poppins,"Noto Sans Gujarati",sans-serif}
+.nisQuote .qPanels{width:62mm;height:auto}
+.nisQuote .qKpis{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;padding:14mm 14mm 0}
+.nisQuote .qKpi{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);border-radius:10px;padding:3mm 3.2mm}
+.nisQuote .qKpi small{display:block;font-size:7pt;color:#aebbc6;letter-spacing:.08em;text-transform:uppercase}
+.nisQuote.gu .qKpi small{text-transform:none;letter-spacing:0;font-size:7.8pt}
+.nisQuote .qKpi b{display:block;font-size:15pt;font-weight:700;margin:1.2mm 0 .6mm}
+.nisQuote .qKpi span{font-size:7pt;color:#aebbc6}
+.nisQuote .qKpi.hi{background:linear-gradient(135deg,#1D9B54,#178a48);border-color:#2FB45A}
+.nisQuote .qKpi.hi small,.nisQuote .qKpi.hi span{color:#d9f3e2}
+.nisQuote .qUsps{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;padding:10mm 14mm 0}
+.nisQuote .qUsps div{border-top:2px solid var(--gold);padding-top:2.4mm;font-size:7.6pt;color:#c4d0da}
+.nisQuote .qUsps b{display:block;color:#fff;font-size:8.4pt;margin-bottom:.8mm}
+.nisQuote .qOfferBanner{margin:9mm 14mm 0;border-radius:12px;padding:3.4mm 4.5mm;background:linear-gradient(110deg,#FFB703,#F77F00);color:#1b1300;display:flex;gap:4mm;align-items:center}
+.nisQuote .qOfferBanner b{display:block;font:700 12pt Poppins,"Noto Sans Gujarati",sans-serif}
+.nisQuote .qOfferBanner span{font-size:8.4pt;font-weight:500}
+.nisQuote .qBulb{width:12mm;height:12mm;flex:none}
+.nisQuote .qCoverFtr{position:absolute;left:0;right:0;bottom:0;border-top:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);padding:6mm 14mm;display:flex;justify-content:space-between;gap:8mm;font-size:7.4pt;color:#aebbc6;line-height:1.6}
+.nisQuote .qCoverFtr b{color:#fff}
+.nisQuote .qCoverFtr .r{text-align:right}
+
+/* ---- letter + customer box ---- */
+.nisQuote .qLetterRow{display:grid;grid-template-columns:1.45fr 1fr;gap:4mm}
+.nisQuote .qLetter{background:var(--bg);border-radius:12px;padding:4mm 4.5mm;font-size:8.8pt;color:#2b3b49}
+.nisQuote .qLetter p+p{margin-top:2.2mm}
+.nisQuote .qCust{border:1px solid var(--line);border-radius:12px;border-collapse:separate;border-spacing:0;overflow:hidden;font-size:8.4pt;align-self:start;width:100%}
+.nisQuote .qCust th{width:36%;text-align:left;font-weight:600;color:var(--navy);padding:2.3mm 3mm;border-bottom:1px solid var(--line);vertical-align:top}
+.nisQuote .qCust td{padding:2.3mm 3mm;border-bottom:1px dotted #b9c4ce;color:#1f2d3a;font-weight:500}
+.nisQuote .qCust tr:last-child th,.nisQuote .qCust tr:last-child td{border-bottom:0}
+
+/* ---- sections ---- */
+.nisQuote .qSec h2{display:flex;align-items:center;gap:2.6mm;font-size:13pt;color:var(--navy);font-weight:700}
+.nisQuote .qSec h2 i{font-style:normal;width:6mm;height:6mm;border-radius:6px;background:var(--green);color:#fff;font:700 8.4pt Poppins,sans-serif;display:grid;place-items:center;flex:none}
+.nisQuote .qSub{font-size:8.3pt;color:var(--gray);margin:1mm 0 0 8.6mm}
+.nisQuote .qSec>*:not(h2):not(.qSub){margin-top:2.6mm}
+.nisQuote .qSmall{font-size:7.8pt;color:var(--gray)}
+.nisQuote .qCallout{font-size:8.2pt;color:#334454;background:var(--bg);border-left:3px solid var(--green);padding:2.2mm 3mm;border-radius:0 8px 8px 0}
+
+/* price */
+.nisQuote .qPriceGrid{display:grid;grid-template-columns:1.15fr 1fr;gap:3.5mm;align-items:start}
+.nisQuote .qPc{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.nisQuote .qPcHead{background:var(--navy);color:#fff;padding:2.8mm 3.6mm;display:flex;justify-content:space-between;align-items:center;gap:2mm}
+.nisQuote .qPcHead b{font:600 9.6pt Poppins,"Noto Sans Gujarati",sans-serif}
+.nisQuote .qPcHead span{font-size:7.6pt;color:#9fb2c2;white-space:nowrap}
+.nisQuote .qRow{display:flex;justify-content:space-between;gap:3mm;padding:2.1mm 3.6mm;border-bottom:1px solid var(--line);font-size:8.7pt}
+.nisQuote .qRow .v{font-weight:600;white-space:nowrap}
+.nisQuote .qRow.sub2{font-size:8pt;color:var(--gray)}
+.nisQuote .qRow.total{background:#FFF8E6;font-weight:700;font-size:9.6pt}
+.nisQuote .qRow.total .v{font-size:11.5pt;color:var(--navy)}
+.nisQuote .qRow.minus .v{color:var(--green)}
+.nisQuote .qRow.strong{font-weight:700}
+.nisQuote .qRow.net{background:linear-gradient(90deg,#1D9B54,#16824a);color:#fff;border:0;padding:3mm 3.6mm;align-items:center}
+.nisQuote .qRow.net .v{font-size:15pt;font-weight:700}
+.nisQuote .qSplit{padding:3mm 3.6mm 2.6mm;border-bottom:1px solid var(--line)}
+.nisQuote .qSplit .bar{display:flex;height:4mm;border-radius:9px;overflow:hidden;background:var(--navy)}
+.nisQuote .qSplit .s{background:var(--green2)}.nisQuote .qSplit .c{background:var(--navy)}
+.nisQuote .qLegend{display:flex;justify-content:space-between;gap:2mm;font-size:7.4pt;color:var(--gray);margin-top:1.4mm}
+.nisQuote .qLegend i{display:inline-block;width:2.2mm;height:2.2mm;border-radius:1px;margin-right:1mm;vertical-align:-.2mm}
+.nisQuote .qLegend i.s{background:var(--green2)}.nisQuote .qLegend i.c{background:var(--navy)}
+.nisQuote .qHow,.nisQuote .qCheques{display:grid;grid-template-columns:repeat(3,1fr);gap:2.6mm}
+.nisQuote .qCheques{grid-template-columns:1fr 1fr}
+.nisQuote .qHp{border:1px solid var(--line);border-radius:11px;padding:2.8mm 3.2mm;background:#fff}
+.nisQuote .qCheques .qHp{border-style:dashed}
+.nisQuote .qHp small{display:block;font-size:7.2pt;color:var(--gray);text-transform:uppercase;letter-spacing:.06em}
+.nisQuote.gu .qHp small{text-transform:none;letter-spacing:0;font-size:7.8pt}
+.nisQuote .qHp b{display:block;font-size:13.5pt;color:var(--navy);margin:.8mm 0 .5mm;font-weight:700}
+.nisQuote .qHp span{font-size:7.9pt;color:#3c4c5b}
+.nisQuote .qHp.today{background:var(--lgreen);border-color:#9fd7b5}
+.nisQuote .qHp.today b{color:var(--green)}
+.nisQuote .qNotes{display:grid;grid-template-columns:repeat(3,1fr);gap:2.6mm}
+.nisQuote .qNote{border:1px solid var(--line);border-radius:10px;padding:2.6mm 3mm;font-size:7.9pt;color:#3c4c5b}
+.nisQuote .qNote b{display:block;color:var(--navy);font-size:8.5pt;margin-bottom:.6mm}
+
+/* offer */
+.nisQuote .qOffer{border:1.5px solid #f3c66b;border-radius:13px;overflow:hidden}
+.nisQuote .qOfferTop{display:flex;gap:4mm;align-items:center;background:linear-gradient(110deg,#FFB703,#F77F00);padding:3.6mm 4.5mm;color:#1b1300}
+.nisQuote .qOfferTop h3{font:700 13pt/1.2 Poppins,"Noto Sans Gujarati",sans-serif}
+.nisQuote .qOfferTop p{font-size:8.3pt;font-weight:500;margin-top:.8mm}
+.nisQuote .qOfferNums{display:grid;grid-template-columns:repeat(3,1fr);background:#FFF8E6}
+.nisQuote .qOfferNums div{padding:3mm 4mm;font-size:7.9pt;color:#5d4a1c;border-right:1px solid #f3dc9f}
+.nisQuote .qOfferNums div:last-child{border-right:0}
+.nisQuote .qOfferNums b{display:block;font:700 15pt Poppins,sans-serif;color:#9a5b00}
+.nisQuote .qOffer ul{padding:2.6mm 4.5mm 3mm 8mm;font-size:7.8pt;color:#3c4c5b}
+
+/* brands */
+.nisQuote .qBrands{display:grid;gap:2.6mm}
+.nisQuote .qBrand{border:1.5px solid var(--line);border-radius:11px;padding:3mm 3mm 3mm 4mm;position:relative;background:#fff}
+.nisQuote .qBrand:before{content:"";position:absolute;left:0;top:0;bottom:0;width:1.2mm;border-radius:11px 0 0 11px;background:linear-gradient(var(--orange),var(--gold))}
+.nisQuote .qBrand .tag{font-size:7pt;color:var(--green);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.nisQuote .qBrand h3{font-size:10.8pt;color:var(--navy);margin-top:.4mm}
+.nisQuote .qBrand ul{list-style:none;margin-top:1.4mm;font-size:7.8pt;color:#3c4c5b}
+.nisQuote .qBrand li{padding:.5mm 0 .5mm 3.2mm;position:relative}
+.nisQuote .qBrand li:before{content:"";position:absolute;left:0;top:2mm;width:1.5mm;height:1.5mm;border-radius:50%;background:var(--green)}
+
+/* savings */
+.nisQuote .qStats{display:grid;grid-template-columns:repeat(4,1fr);gap:2.6mm}
+.nisQuote .qStat{background:var(--bg);border-radius:11px;padding:3mm 3.2mm;border:1px solid var(--line)}
+.nisQuote .qStat small{display:block;font-size:7pt;color:var(--gray);text-transform:uppercase;letter-spacing:.06em}
+.nisQuote.gu .qStat small{text-transform:none;letter-spacing:0;font-size:7.8pt}
+.nisQuote .qStat b{display:block;font-size:14pt;color:var(--navy);margin:.8mm 0 .3mm;font-weight:700}
+.nisQuote .qStat span{font-size:7.4pt;color:var(--gray)}
+.nisQuote .qStat.g{background:var(--lgreen);border-color:#c6e6d3}
+.nisQuote .qStat.g b{color:var(--green)}
+
+/* scope */
+.nisQuote .qScope{display:grid;grid-template-columns:1.25fr 1fr;gap:3mm}
+.nisQuote .qSbox{border-radius:11px;padding:3mm 3.4mm;border:1px solid var(--line)}
+.nisQuote .qSbox h3{font-size:9pt;margin-bottom:1.4mm;display:flex;align-items:center;gap:2mm}
+.nisQuote .qSbox h3 i{width:4.2mm;height:4.2mm;border-radius:50%;display:inline-grid;place-items:center;font-style:normal;font-size:8pt;color:#fff;flex:none}
+.nisQuote .qSbox ul{list-style:none;font-size:7.9pt;color:#334454}
+.nisQuote .qSbox li{padding:.9mm 0 .9mm 3.6mm;position:relative;border-bottom:1px dashed #e7ecf0}
+.nisQuote .qSbox li:last-child{border-bottom:0}
+.nisQuote .qSbox li:before{content:"";position:absolute;left:.3mm;top:2.3mm;width:1.5mm;height:1.5mm;border-radius:50%}
+.nisQuote .qSbox.inc{background:var(--lgreen);border-color:#c6e6d3}
+.nisQuote .qSbox.inc h3{color:#147344}.nisQuote .qSbox.inc h3 i{background:var(--green)}.nisQuote .qSbox.inc li:before{background:var(--green)}
+.nisQuote .qSbox.cus h3{color:var(--navy)}.nisQuote .qSbox.cus h3 i{background:var(--navy)}.nisQuote .qSbox.cus li:before{background:var(--navy)}
+.nisQuote .qSbox.ext{background:#FFF8E6;border-color:#f3dc9f;margin-top:2.6mm}
+.nisQuote .qSbox.ext h3{color:#9a5b00}.nisQuote .qSbox.ext h3 i{background:var(--orange)}.nisQuote .qSbox.ext li:before{background:var(--orange)}
+
+/* tables */
+.nisQuote .qTable{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:11px;overflow:hidden;font-size:8pt}
+.nisQuote .qTable th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:2.2mm 2.6mm;font-size:8pt}
+.nisQuote .qTable td{padding:2mm 2.6mm;border-top:1px solid var(--line);vertical-align:top;color:#2b3b49}
+.nisQuote .qTable tbody tr:nth-child(even) td{background:#fafbfc}
+.nisQuote .qTable td.mk{color:var(--green);font-weight:600}
+.nisQuote .qBom td:first-child{width:6mm;color:var(--gray)}
+.nisQuote .qBom td:nth-child(2){width:30mm}
+.nisQuote .qBom td:nth-child(4){width:18mm;white-space:nowrap}
+.nisQuote .qBom td:nth-child(5){width:38mm}
+.nisQuote .qBom{font-size:7.9pt}
+.nisQuote .qWar td:first-child{width:52mm}
+.nisQuote .qWar td:last-child{width:45mm}
+.nisQuote .qSum td:last-child,.nisQuote .qSum th:last-child{text-align:right;width:40mm;white-space:nowrap}
+.nisQuote .qSum tr.minus td:last-child{color:var(--green);font-weight:600}
+.nisQuote .qSum tr.strong td{font-weight:700;color:var(--navy);background:#FFF8E6!important}
+
+/* payment */
+.nisQuote .qPay{display:grid;grid-template-columns:auto 1fr;gap:5mm;align-items:center;background:linear-gradient(120deg,#0D1B2A,#163c2a);color:#fff;border-radius:13px;padding:4mm 4.5mm}
+.nisQuote .qPay .big{font-size:20pt;line-height:1;font-weight:700}
+.nisQuote .qPay .big small{display:block;font:600 7pt Inter,"Noto Sans Gujarati",sans-serif;color:#9fd7b5;letter-spacing:.1em;text-transform:uppercase;margin-bottom:1.6mm}
+.nisQuote.gu .qPay .big small{text-transform:none;letter-spacing:0;font-size:8pt}
+.nisQuote .qPay ul{list-style:none;font-size:8.1pt;color:#d3dee6}
+.nisQuote .qPay li{padding:.5mm 0 .5mm 4mm;position:relative}
+.nisQuote .qPay li:before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:700}
+
+/* process */
+.nisQuote .qSteps{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4mm;counter-reset:qs}
+.nisQuote .qStep{border:1px solid var(--line);border-radius:10px;padding:2.4mm 2.6mm 2.4mm 10mm;position:relative;font-size:7.8pt;color:#3c4c5b;min-height:13mm}
+.nisQuote .qStep:before{counter-increment:qs;content:counter(qs);position:absolute;left:2.4mm;top:2.4mm;width:5.4mm;height:5.4mm;border-radius:50%;background:var(--navy);color:#fff;font:700 8pt Poppins,sans-serif;display:grid;place-items:center}
+.nisQuote .qStep.hi{border-color:#9fd7b5;background:var(--lgreen)}
+.nisQuote .qStep.hi:before{background:var(--green)}
+.nisQuote .qStep b{display:block;color:var(--navy);font-size:8.4pt}
+
+/* docs, bank, sign */
+.nisQuote .qTwo{display:grid;grid-template-columns:1fr 1fr;gap:3mm;align-items:start}
+.nisQuote .qTwo>div{display:flex;flex-direction:column;gap:3mm}
+.nisQuote .qDlist{border:1px solid var(--line);border-radius:11px;padding:3mm 3.6mm}
+.nisQuote .qDlist h3{font-size:9.2pt;color:var(--navy);margin-bottom:1.4mm}
+.nisQuote .qDlist ol{padding-left:4.2mm;font-size:8.1pt;color:#334454}
+.nisQuote .qDlist li{padding:.5mm 0}
+.nisQuote .qDlist .hint{font-size:7.4pt;color:var(--gray);margin-top:1.6mm}
+.nisQuote .qBank{border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.nisQuote .qBank .bh{background:var(--navy);color:#fff;padding:2.4mm 3.6mm;font:600 9pt Poppins,"Noto Sans Gujarati",sans-serif}
+.nisQuote .qBank .br{display:flex;padding:2.3mm 3.6mm;border-bottom:1px solid var(--line);font-size:8.4pt}
+.nisQuote .qBank .br:last-child{border-bottom:0}
+.nisQuote .qBank .br span{width:34%;color:var(--gray)}
+.nisQuote .qBank .br b{flex:1;color:var(--navy)}
+.nisQuote .qSign{display:grid;grid-template-columns:1fr 1fr;gap:3.4mm}
+.nisQuote .qSbx{border:1.5px solid var(--line);border-radius:11px;padding:3.4mm 3.8mm;min-height:60mm;display:flex;flex-direction:column}
+.nisQuote .qSbx h3{font-size:9.4pt;color:var(--navy);margin-bottom:2.4mm}
+.nisQuote .qSbx .ln{display:flex;gap:2mm;font-size:8.1pt;color:var(--gray);margin:1.6mm 0;align-items:flex-end}
+.nisQuote .qSbx .ln i{flex:1;border-bottom:1px solid #c9d2da;font-style:normal;color:var(--navy);font-weight:600;min-height:4.4mm;padding-left:1mm}
+.nisQuote .qStampBox{margin-top:auto;height:27mm;border:1.5px dashed #d5dce2;border-radius:10px;display:grid;place-items:center}
+.nisQuote .qStamp{height:25mm;width:25mm;transform:rotate(-8deg)}
+.nisQuote .qSignBox{margin-top:auto;height:27mm;border:1.5px dashed #c9d2da;border-radius:10px;display:grid;place-items:center;font-size:7.8pt;color:#9aa7b3}
+.nisQuote .qThanks{background:linear-gradient(120deg,#0D1B2A,#163c2a);border-radius:13px;color:#fff;padding:4mm 4.5mm;display:flex;justify-content:space-between;align-items:center;gap:4mm}
+.nisQuote .qThanks b{font:700 11.5pt Poppins,"Noto Sans Gujarati",sans-serif;display:block}
+.nisQuote .qThanks span{display:block;color:#b9c7d3;font-size:8.1pt;margin-top:.6mm}
+.nisQuote .qThanks .c{text-align:right;font-size:8.3pt;line-height:1.6;white-space:nowrap}
+.nisQuote .qThanks .c b{font-size:10.4pt;color:var(--gold);display:inline}
+
+/* ---- on-screen preview: scaled A4 pages ---- */
+.quotePreviewViewport{overflow:auto;background:#e8edf1;border-radius:12px;padding:14px}
+.quotePreviewScale{transform-origin:top left}
+.quotePreviewScale .qPage{box-shadow:0 4px 18px rgba(13,27,42,.18)}
+
+/* ---- print / save as PDF: only the quotation ---- */
+#nisQuotePrint{display:none}
+@media print{
+ @page{size:A4;margin:0}
+ html,body{background:#fff!important;margin:0!important;padding:0!important}
+ body>*:not(#nisQuotePrint){display:none!important}
+ #nisQuotePrint{display:block!important;position:static!important}
+ /* other admin print styles hide everything (body *{visibility:hidden}); the quotation must stay visible */
+ #nisQuotePrint,#nisQuotePrint *{visibility:visible!important}
+ #nisQuotePrint .qPage{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
+ #nisQuotePrint .qPage:last-child{break-after:auto;page-break-after:auto}
+}
