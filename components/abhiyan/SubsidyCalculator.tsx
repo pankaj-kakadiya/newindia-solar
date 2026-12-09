@@ -66,8 +66,8 @@ export default function SubsidyCalculator({content}: {content: AbhiyanContent}) 
   const billValue = mode === 'bill' ? Number(value) || undefined : result ? Math.round(result.monthlyUnits * (Number(rate) || cfg.ratePerUnit)) : undefined
 
   return (
-    <div className={s.page}>
-      <StoreHeader />
+    <div className={s.page} data-abhiyan-page="">
+      <StoreHeader campaign="calculator" />
       <main id="main-content">
         <section className={`${s.hero} ${s.heroCalc}`} aria-labelledby="calc-title">
           <div className={s.wrap}>

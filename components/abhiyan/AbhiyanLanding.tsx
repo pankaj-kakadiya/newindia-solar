@@ -40,8 +40,8 @@ export default function AbhiyanLanding({content: c}: {content: AbhiyanContent}) 
   }
 
   return (
-    <div className={s.page}>
-      <StoreHeader />
+    <div className={s.page} data-abhiyan-page="">
+      <StoreHeader campaign="abhiyan" />
       <main id="main-content">
         <section className={s.hero} aria-labelledby="abhiyan-title">
           <div className={s.wrap}>

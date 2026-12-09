@@ -4,14 +4,13 @@ import {useEffect,useMemo,useState} from 'react'
 import * as XLSX from 'xlsx'
 import {Download,Globe2,Home,MessageCircle,Phone,RefreshCw,Search,UserPlus,Users} from 'lucide-react'
 import {supabase} from '../../../lib/supabase'
-import {ABHIYAN_DISTRICTS,ROLES} from '../../../lib/saurashtra-abhiyan'
+import {ROLES} from '../../../lib/saurashtra-abhiyan'
 import {CAMPAIGN_DISTRICTS,whatsappLink} from '../../../lib/surya-ghar-campaign'
 
 const STATUSES=[['new','New'],['contacted','Contacted'],['camp_planned','Camp planned'],['converted','Converted to lead'],['not_interested','Not interested'],['duplicate','Duplicate'],['spam','Spam']] as const
 const statusLabel=(s:string)=>STATUSES.find(x=>x[0]===s)?.[1]||s
 const pill:Record<string,string>={new:'status-new',contacted:'status-contacted',camp_planned:'status-processing',converted:'status-won',not_interested:'status-lost',duplicate:'status-cancelled',spam:'status-cancelled'}
 const when=(v:string)=>new Date(v).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
-const guDistrict=(en:string)=>ABHIYAN_DISTRICTS.find(d=>d.en===en)?.gu||en
 const roleLabel=(k:string)=>ROLES.find(r=>r.key===k)?.gu||k
 const leadDistrict=(d:string)=>(CAMPAIGN_DISTRICTS as readonly string[]).includes(d)?d:'Other'
 const waText=(r:any)=>r.reg_type==='village'
@@ -36,6 +35,7 @@ export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:
  useEffect(()=>{load()},[])
 
  const shown=useMemo(()=>{const t=q.trim().toLowerCase();return rows.filter(r=>(fType==='all'||r.reg_type===fType)&&(fStatus==='all'||(fStatus==='open'?['new','contacted','camp_planned'].includes(r.status):r.status===fStatus))&&(fDistrict==='all'||r.district===fDistrict)&&(!t||[r.full_name,r.mobile,r.village,r.taluka,r.district].some(v=>String(v||'').toLowerCase().includes(t))))},[rows,q,fType,fStatus,fDistrict])
+ const districts=useMemo(()=>{const m=new Map<string,number>();for(const r of rows)m.set(r.district,(m.get(r.district)||0)+1);return [...m.entries()].sort((a,b)=>b[1]-a[1])},[rows])
  const counts=useMemo(()=>({total:rows.length,today:rows.filter(r=>Date.now()-Date.parse(r.created_at)<864e5).length,newOnes:rows.filter(r=>r.status==='new').length,villages:rows.filter(r=>r.reg_type==='village').length,homes:rows.filter(r=>r.reg_type==='home').length}),[rows])
 
  async function setStatus(r:any,status:string){
@@ -61,7 +61,7 @@ export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:
  }
 
  function exportXlsx(){
-  const sheet=XLSX.utils.json_to_sheet(shown.map(r=>({Date:when(r.created_at),Type:r.reg_type==='village'?'Village camp':'Individual',Name:r.full_name,Mobile:r.mobile,Village:r.village,Taluka:r.taluka||'',District:r.district,Role:r.role?roleLabel(r.role):'',Homes:r.homes_estimate||'',Bill:r.bill_band||(r.monthly_bill?`₹${r.monthly_bill}`:''),'System kW':r.system_kw||'',Category:(r.category||'general').toUpperCase(),Source:r.source,Campaign:r.utm?.utm_campaign||'',Status:statusLabel(r.status)})))
+  const sheet=XLSX.utils.json_to_sheet(shown.map(r=>({Date:when(r.created_at),Type:r.reg_type==='village'?'Village camp':'Individual',Name:r.full_name,Mobile:r.mobile,Village:r.village,'Village (Gujarati)':r.village_gu||'','Village LGD code':r.village_code||'','Typed village':r.village_custom?'Yes':'',Taluka:r.taluka||'',District:r.district,Role:r.role?roleLabel(r.role):'',Homes:r.homes_estimate||'',Bill:r.bill_band||(r.monthly_bill?`₹${r.monthly_bill}`:''),'System kW':r.system_kw||'',Category:(r.category||'general').toUpperCase(),Source:r.source,Campaign:r.utm?.utm_campaign||'',Status:statusLabel(r.status)})))
   const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'Website registrations');XLSX.writeFile(book,`website-registrations-${new Date().toISOString().slice(0,10)}.xlsx`)
  }
 
@@ -78,7 +78,7 @@ export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:
    <label className="adminSearch"><Search size={16}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search name, mobile, village…"/></label>
    <select value={fType} onChange={e=>setFType(e.target.value)} aria-label="Type"><option value="all">All types</option><option value="village">Village camp</option><option value="home">Individual</option></select>
    <select value={fStatus} onChange={e=>setFStatus(e.target.value)} aria-label="Status"><option value="open">Open (new / contacted / camp planned)</option><option value="all">All statuses</option>{STATUSES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
-   <select value={fDistrict} onChange={e=>setFDistrict(e.target.value)} aria-label="District"><option value="all">All districts</option>{ABHIYAN_DISTRICTS.map(d=><option key={d.en} value={d.en}>{d.en}</option>)}</select>
+   <select value={fDistrict} onChange={e=>setFDistrict(e.target.value)} aria-label="District"><option value="all">All districts</option>{districts.map(([d,n])=><option key={d} value={d}>{d} ({n})</option>)}</select>
    <button className="adminBtn ghost" onClick={load} disabled={loading}><RefreshCw size={15}/>Refresh</button>
    {can('export')&&<button className="adminBtn ghost" onClick={exportXlsx} disabled={!shown.length}><Download size={15}/>Excel</button>}
   </div>
@@ -86,7 +86,7 @@ export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:
    {loading?<tr><td colSpan={7} className="emptyCell">Loading registrations…</td></tr>:!shown.length?<tr><td colSpan={7} className="emptyCell">No registrations match. Share newindiasolar.com/camp in ads and village groups.</td></tr>:shown.map(r=>{const wa=whatsappLink(r.mobile,waText(r));return <tr key={r.id}>
     <td>{when(r.created_at)}<span className="tableSub">{r.reg_type==='village'?<><Users size={12}/> Village camp</>:<><Home size={12}/> Individual</>}</span></td>
     <td><b>{r.full_name}</b><span className="tableSub">{r.mobile}</span></td>
-    <td>{r.village}<span className="tableSub">{[r.taluka,guDistrict(r.district)].filter(Boolean).join(', ')}</span></td>
+    <td>{r.village_gu?`${r.village_gu} (${r.village})`:r.village}{r.village_custom&&<span className="statusPill status-pending" title="Typed by the person, not in the LGD list"> typed</span>}<span className="tableSub">{[r.taluka,r.district].filter(Boolean).join(', ')}{r.village_code?` · LGD ${r.village_code}`:''}</span></td>
     <td>{r.reg_type==='village'?<>{r.role?roleLabel(r.role):'—'}<span className="tableSub">{r.homes_estimate?`${r.homes_estimate} homes interested`:'Homes: not given'}</span></>:<>{r.bill_band||(r.monthly_bill?`₹${Number(r.monthly_bill).toLocaleString('en-IN')} bill`:'Bill: not given')}<span className="tableSub">{(r.category||'general').toUpperCase()}{r.system_kw?` · ${r.system_kw} kW`:''}</span></>}</td>
     <td><Globe2 size={12}/> {r.source}<span className="tableSub">{r.utm?.utm_campaign||r.page||''}</span></td>
     <td>{can('edit')?<select className="inlineSelect" value={r.status} disabled={busy===r.id} onChange={e=>setStatus(r,e.target.value)} aria-label={`Status of ${r.full_name}`}>{STATUSES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>:<span className={`statusPill ${pill[r.status]||''}`}>{statusLabel(r.status)}</span>}</td>

@@ -1,37 +1,45 @@
 'use client'
 
 import {FormEvent, useEffect, useRef, useState} from 'react'
-import {CheckCircle2, Home, Loader2, MessageCircle, Phone, Users} from 'lucide-react'
+import {Home, Loader2, Phone, Users} from 'lucide-react'
 import {supabase} from '../../lib/supabase'
 import {trackLead} from '../../lib/track'
 import {BILL_BANDS, HOMES_BANDS, ROLES} from '../../lib/saurashtra-abhiyan'
 import {DEFAULT_ABHIYAN_CONTENT, telHref, waHref, type AbhiyanContent} from '../../lib/abhiyan-content'
 import {captureUtm, readUtm, sourceFromUtm} from './tracking'
+import VillagePicker, {EMPTY_PLACE, type PlaceValue} from './VillagePicker'
+import SuccessDialog from './SuccessDialog'
 import s from './abhiyan.module.css'
 
 export type RegType = 'village' | 'home'
 
-type Draft = {name: string; mobile: string; village: string; taluka: string; district: string; role: string; homes: string; bill: string; category: string}
-const EMPTY: Draft = {name: '', mobile: '', village: '', taluka: '', district: '', role: 'sarpanch', homes: '', bill: '', category: 'general'}
-const DRAFT_KEY = 'nis_abhiyan_draft'
+type Draft = {name: string; mobile: string; role: string; homes: string; bill: string; category: string; place: PlaceValue}
+const EMPTY: Draft = {name: '', mobile: '', role: 'sarpanch', homes: '', bill: '', category: 'general', place: EMPTY_PLACE}
+const DRAFT_KEY = 'nis_abhiyan_draft_v2'
 
 const ERRORS: Record<string, string> = {
   invalid_name: 'કૃપા કરીને પૂરું નામ લખો',
   invalid_mobile: '10 આંકડાનો સાચો મોબાઇલ નંબર લખો',
-  invalid_village: 'ગામનું નામ લખો',
   invalid_district: 'જિલ્લો પસંદ કરો',
+  invalid_taluka: 'તાલુકો પસંદ કરો',
+  invalid_village: 'ગામ પસંદ કરો અથવા નામ લખો',
   consent_required: 'સંપર્ક માટે મંજૂરી જરૂરી છે',
   too_many: 'આ નંબરથી આજે ઘણાં રજીસ્ટ્રેશન થયાં છે. કૃપા કરીને અમને ફોન કરો.',
 }
 
-function messageFor(type: RegType, d: Draft, districts: AbhiyanContent['districts'], extra?: {kw?: number; bill?: number}) {
-  const guDistrict = (en: string) => districts.find(x => x.en === en)?.gu || en
+export type Registered = {type: RegType; ref: string; name: string; village: string; saved: boolean; whatsappText: string}
+
+const villageName = (p: PlaceValue) => p.village?.gu || p.village?.en || p.customVillage
+const villageEn = (p: PlaceValue) => p.village?.en || p.customVillage
+
+function messageFor(type: RegType, d: Draft, extra?: {kw?: number; bill?: number}) {
+  const p = d.place
   const lines = [
     type === 'village' ? 'નમસ્તે, મારે અમારા ગામમાં મફત સોલાર કેમ્પ રજીસ્ટર કરવો છે.' : 'નમસ્તે, મારે મારા ઘર માટે સોલાર રજીસ્ટ્રેશન કરવું છે.',
     `નામ: ${d.name}`,
     `મોબાઇલ: ${d.mobile}`,
-    `ગામ: ${d.village}${d.taluka ? `, તા. ${d.taluka}` : ''}`,
-    `જિલ્લો: ${guDistrict(d.district)}`,
+    `ગામ: ${villageName(p)}${p.taluka ? `, તા. ${p.taluka.gu}` : ''}`,
+    `જિલ્લો: ${p.district?.gu || ''}`,
   ]
   if (type === 'village') {
     lines.push(`હોદ્દો: ${ROLES.find(r => r.key === d.role)?.gu || d.role}`)
@@ -52,35 +60,38 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
   const [consent, setConsent] = useState(true)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState<'saved' | 'offline' | null>(null)
+  const [done, setDone] = useState<Registered | null>(null)
   const [serverError, setServerError] = useState('')
   const startedAt = useRef(Date.now())
   const trap = useRef<HTMLInputElement>(null)
+  const tel = telHref(content.phone)
 
   useEffect(() => {
     captureUtm()
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}')
-      setD(prev => ({...prev, ...saved}))
+      setD(prev => ({...prev, ...saved, place: {...EMPTY_PLACE, ...(saved.place || {})}}))
     } catch {/* ignore */}
   }, [])
 
-  const set = (key: keyof Draft) => (e: {target: {value: string}}) => {
+  const save = (next: Draft) => {try {localStorage.setItem(DRAFT_KEY, JSON.stringify(next))} catch {/* ignore */}}
+  const set = (key: Exclude<keyof Draft, 'place'>) => (e: {target: {value: string}}) => {
     const value = key === 'mobile' ? e.target.value.replace(/\D/g, '').slice(-10) : e.target.value
-    setD(prev => {
-      const next = {...prev, [key]: value}
-      try {localStorage.setItem(DRAFT_KEY, JSON.stringify(next))} catch {/* ignore */}
-      return next
-    })
+    setD(prev => {const next = {...prev, [key]: value}; save(next); return next})
     if (errors[key]) setErrors(prev => ({...prev, [key]: ''}))
+  }
+  const setPlace = (place: PlaceValue) => {
+    setD(prev => {const next = {...prev, place}; save(next); return next})
+    setErrors(prev => ({...prev, district: '', taluka: '', village: ''}))
   }
 
   function validate() {
     const e: Record<string, string> = {}
     if (d.name.trim().length < 2) e.name = ERRORS.invalid_name
     if (!/^[6-9]\d{9}$/.test(d.mobile)) e.mobile = ERRORS.invalid_mobile
-    if (!d.village.trim()) e.village = ERRORS.invalid_village
-    if (!d.district) e.district = ERRORS.invalid_district
+    if (!d.place.district) e.district = ERRORS.invalid_district
+    else if (!d.place.taluka) e.taluka = ERRORS.invalid_taluka
+    else if (!d.place.village && d.place.customVillage.trim().length < 2) e.village = ERRORS.invalid_village
     if (!consent) e.consent = ERRORS.consent_required
     setErrors(e)
     const first = Object.keys(e)[0]
@@ -93,17 +104,25 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
     if (busy) return
     setServerError('')
     if (!validate()) return
+    const whatsappText = messageFor(type, d, {kw, bill})
+    const base = {type, name: d.name.trim(), village: villageName(d.place), whatsappText}
     // Bots fill the hidden field or submit instantly; show success without saving.
-    if (trap.current?.value || Date.now() - startedAt.current < 1500) {setDone('saved'); return}
+    if (trap.current?.value || Date.now() - startedAt.current < 1500) {setDone({...base, ref: '', saved: true}); return}
     setBusy(true)
     const utm = readUtm()
+    const p = d.place
     const payload = {
       reg_type: type,
       full_name: d.name.trim(),
       mobile: d.mobile,
-      village: d.village.trim(),
-      taluka: d.taluka.trim(),
-      district: d.district,
+      village: villageEn(p).trim(),
+      village_gu: p.village?.gu || null,
+      village_code: p.village?.c || null,
+      village_custom: !p.village,
+      taluka: p.taluka?.en || '',
+      taluka_code: p.taluka?.c || null,
+      district: p.district?.en || '',
+      district_code: p.district?.c || null,
       role: type === 'village' ? d.role : null,
       homes_estimate: type === 'village' ? d.homes : null,
       bill_band: type === 'home' ? d.bill : null,
@@ -116,50 +135,24 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
       page: typeof window !== 'undefined' ? window.location.pathname : null,
     }
     try {
-      const {error} = await supabase.rpc('submit_campaign_registration', {payload})
+      const {data, error} = await supabase.rpc('submit_campaign_registration', {payload})
       if (error) {
         const code = Object.keys(ERRORS).find(k => error.message?.includes(k))
-        if (code && code !== 'too_many') {setErrors({[code.replace('invalid_', '')]: ERRORS[code]}); return}
         if (code === 'too_many') {setServerError(ERRORS.too_many); return}
+        if (code) {setErrors({[code.replace('invalid_', '')]: ERRORS[code]}); return}
         throw error
       }
+      const regId = String((data as any)?.id || '')
       trackLead(type === 'village' ? 'abhiyan_village_camp' : 'abhiyan_home')
-      setDone('saved')
+      setDone({...base, ref: regId ? `NIS-${regId.replace(/-/g, '').slice(0, 6).toUpperCase()}` : '', saved: true})
       try {localStorage.removeItem(DRAFT_KEY)} catch {/* ignore */}
+      setD(EMPTY)
     } catch {
-      // Database unreachable: the visitor can still send the same details on WhatsApp.
-      setDone('offline')
+      // Database unreachable: the visitor sends the same details on WhatsApp from the dialog.
+      setDone({...base, ref: '', saved: false})
     } finally {
       setBusy(false)
     }
-  }
-
-  const wa = waHref(content.whatsapp, messageFor(type, d, content.districts, {kw, bill}))
-  const tel = telHref(content.phone)
-
-  if (done) {
-    return (
-      <div className={s.formCard} id={id} role="status" aria-live="polite">
-        <div className={s.done}>
-          <CheckCircle2 size={44} aria-hidden="true" />
-          {done === 'saved' ? (
-            <>
-              <h3>{content.form.successTitle}</h3>
-              <p>{type === 'village' ? content.form.successVillage : content.form.successHome}</p>
-              <a className={s.btnWa} href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> WhatsApp પર પણ વિગત મોકલો</a>
-            </>
-          ) : (
-            <>
-              <h3>છેલ્લું પગલું!</h3>
-              <p>નીચેના લીલા બટનથી તમારી વિગત WhatsApp પર મોકલો. અમારી ટીમ તમને જલ્દી ફોન કરશે.</p>
-              <a className={s.btnWa} href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> WhatsApp પર મોકલો</a>
-            </>
-          )}
-          <a className={s.btnGhost} href={tel}><Phone size={17} aria-hidden="true" /> {content.phone}</a>
-          <button type="button" className={s.linkBtn} onClick={() => {setDone(null); startedAt.current = Date.now()}}>બીજું રજીસ્ટ્રેશન કરો</button>
-        </div>
-      </div>
-    )
   }
 
   const err = (k: string) => errors[k] ? <span className={s.err} id={`${id}-${k}-err`}>{errors[k]}</span> : null
@@ -191,25 +184,7 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
           <input id={`${id}-mobile`} value={d.mobile} onChange={set('mobile')} inputMode="numeric" autoComplete="tel-national" placeholder="10 આંકડાનો નંબર" maxLength={10} {...aria('mobile')} />
           {err('mobile')}
         </label>
-        <div className={s.row2}>
-          <label className={s.field}>
-            <span>ગામ *</span>
-            <input id={`${id}-village`} value={d.village} onChange={set('village')} placeholder="ગામનું નામ" maxLength={120} {...aria('village')} />
-            {err('village')}
-          </label>
-          <label className={s.field}>
-            <span>તાલુકો</span>
-            <input id={`${id}-taluka`} value={d.taluka} onChange={set('taluka')} placeholder="તાલુકો" maxLength={120} />
-          </label>
-        </div>
-        <label className={s.field}>
-          <span>જિલ્લો *</span>
-          <select id={`${id}-district`} value={d.district} onChange={set('district')} {...aria('district')}>
-            <option value="">પસંદ કરો</option>
-            {content.districts.map(x => <option key={x.en} value={x.en}>{x.gu}</option>)}
-          </select>
-          {err('district')}
-        </label>
+        <VillagePicker id={id} value={d.place} onChange={setPlace} errors={{district: errors.district, taluka: errors.taluka, village: errors.village}} />
         {type === 'village' ? (
           <div className={s.row2}>
             <label className={s.field}>
@@ -243,8 +218,9 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
         <button className={s.btnPrimary} disabled={busy}>
           {busy ? <><Loader2 size={18} className={s.spin} aria-hidden="true" /> મોકલી રહ્યા છીએ…</> : '✅ રજીસ્ટર કરો'}
         </button>
-        <p className={s.orCall}>અથવા સીધો ફોન કરો: <a href={tel}>{content.phone}</a></p>
+        <p className={s.orCall}>અથવા સીધો ફોન કરો: <a href={tel}><Phone size={14} aria-hidden="true" /> {content.phone}</a></p>
       </form>
+      {done && <SuccessDialog result={done} content={content} whatsappToTeam={waHref(content.whatsapp, done.whatsappText)} onClose={() => {setDone(null); startedAt.current = Date.now()}} />}
     </div>
   )
 }

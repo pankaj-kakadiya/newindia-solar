@@ -61,10 +61,13 @@ import ThemeProvider from '../components/ThemeProvider'
 import {SiteContentProvider} from '../components/SiteContentProvider'
 import SupportLauncher from '../components/support/SupportLauncher'
 import MarketingTags from '../components/MarketingTags'
+import SiteProtection from '../components/SiteProtection'
 import {marketingSettings} from '../lib/marketing-settings'
+import {loadSiteBootstrap} from '../lib/site-bootstrap'
 import {DEFAULT_DESCRIPTION,LOGO_URL,SITE_NAME,SITE_URL,jsonLdString,organizationJsonLd,websiteJsonLd} from '../lib/seo'
 
-export const viewport:Viewport={width:'device-width',initialScale:1,themeColor:'#0b3a30'}
+// Public site: pinch-zoom off (owner's choice). The admin panel keeps zoom (app/admin/layout.tsx).
+export const viewport:Viewport={width:'device-width',initialScale:1,maximumScale:1,userScalable:false,themeColor:'#0b3a30'}
 
 export async function generateMetadata():Promise<Metadata>{
  const tags=await marketingSettings()
@@ -86,6 +89,6 @@ export async function generateMetadata():Promise<Metadata>{
 }
 
 export default async function RootLayout({children}:{children:React.ReactNode}){
- const tags=await marketingSettings()
- return <html lang="en-IN"><body><script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdString([organizationJsonLd(),websiteJsonLd()])}}/><ThemeProvider><SiteContentProvider><CartProvider>{children}<SupportLauncher/></CartProvider></SiteContentProvider></ThemeProvider><MarketingTags settings={tags}/></body></html>
+ const [tags,boot]=await Promise.all([marketingSettings(),loadSiteBootstrap()])
+ return <html lang="en-IN"><body><script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdString([organizationJsonLd(),websiteJsonLd()])}}/><ThemeProvider initial={boot.theme}><SiteContentProvider initial={boot.content}><CartProvider>{children}<SupportLauncher/></CartProvider></SiteContentProvider></ThemeProvider><MarketingTags settings={tags}/><SiteProtection/></body></html>
 }

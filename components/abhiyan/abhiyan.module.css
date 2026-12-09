@@ -226,3 +226,69 @@
   .page:has([data-abhiyan-bar]){padding-bottom:70px}
 }
 @media(prefers-reduced-motion:reduce){.btnPrimary,.btnLight{transition:none}.spin{animation:none}}
+
+/* Village picker */
+.placeGroup{display:grid;gap:10px;border:1.5px dashed #d3dbe4;border-radius:14px;padding:12px;background:#fbfcfe}
+.placeTitle{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:800;color:var(--navy);font-size:15px}
+.placeTitle svg{color:var(--orange)}
+.placeTitle small{font-weight:600;color:var(--muted);font-size:12.5px}
+.pickBtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;border:1.5px solid #d3dbe4;border-radius:11px;padding:10px 12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
+.pickBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickBtn svg{flex:none;color:var(--muted)}
+.pickBtn:disabled{background:#f2f4f7;color:#98a2b3;cursor:not-allowed}
+.pickBtn[aria-invalid=true]{border-color:#d93025}
+.pickBtn:focus-visible{outline:3px solid var(--orange2);outline-offset:2px}
+.pickEmpty{color:#7a8794;font-weight:500}
+.sheetBackdrop{position:fixed;inset:0;z-index:300;background:rgba(0,12,30,.55);display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Noto Sans Gujarati',Inter,Arial,sans-serif}
+.sheet{width:min(560px,100%);max-height:min(720px,88vh);background:#fff;border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35);color:var(--ink,#0f1b2a)}
+.sheetHead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.sheetHead b{font-size:18px;color:#001733}
+.sheetClose,.modalClose{border:0;background:#eef2f6;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#24364a}
+.sheetSearch{display:flex;align-items:center;gap:8px;margin:0 16px 8px;border:2px solid #fa750d;border-radius:12px;padding:0 10px;background:#fff}
+.sheetSearch svg{color:#5b6876;flex:none}
+.sheetSearch input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:17px;padding:12px 0;background:transparent}
+.sheetSearch button{border:0;background:none;color:#5b6876;cursor:pointer;padding:6px}
+.sheetList{list-style:none;margin:0;padding:0 8px 8px;overflow-y:auto;flex:1;overscroll-behavior:contain}
+.sheetList li>button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:none;text-align:left;padding:12px 10px;border-radius:10px;cursor:pointer;font:inherit;color:inherit;border-bottom:1px solid #f0f2f5}
+.sheetList li>button:hover,.sheetList li>button:focus-visible{background:#fff4ea;outline:0}
+.sheetList li>button b{display:block;font-size:16px}
+.sheetList li>button small{display:block;color:#5b6876;font-size:13px;font-family:Inter,Arial,sans-serif}
+.sheetList li>button em{font-style:normal;font-size:12.5px;color:#5b6876;white-space:nowrap}
+.sheetGroup{padding:10px 10px 4px;font-size:12.5px;font-weight:800;color:#fa750d;letter-spacing:.02em}
+.sheetInfo{display:flex;align-items:center;gap:8px;padding:18px 12px;color:#5b6876;font-size:14.5px}
+.sheetCustom{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;border:0;border-top:1px solid #e3e8ee;background:#fff7ef;color:#b34f00;font:inherit;font-weight:800;font-size:15px;padding:15px;cursor:pointer}
+.sheetCustomForm{display:grid;gap:14px;padding:6px 16px 18px}
+.sheetCustomActions{display:flex;gap:10px;flex-wrap:wrap}
+.sheetCustomActions>*{flex:1 1 140px}
+
+/* Success popup */
+.modalBackdrop{position:fixed;inset:0;z-index:320;background:rgba(0,12,30,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:'Noto Sans Gujarati',Inter,Arial,sans-serif;animation:fadeIn .18s ease-out}
+.modal{position:relative;width:min(480px,100%);max-height:92vh;overflow-y:auto;background:#fff;border-radius:24px;padding:26px 20px 18px;text-align:center;box-shadow:0 30px 90px rgba(0,0,0,.4);color:#0f1b2a;animation:popIn .22s ease-out;outline:0}
+.modalClose{position:absolute;top:12px;right:12px}
+.modalIcon{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 6px;border-radius:50%;background:#e8f7ec;color:#1a8a2e}
+.modal h3{margin:6px 0 6px;font-size:24px;color:#001733}
+.modalLead{margin:0 0 12px;color:#5b6876}
+.modalRef{display:grid;gap:2px;margin:0 auto 14px;background:#f5f7fa;border:1px dashed #c9d3de;border-radius:14px;padding:10px 14px;max-width:300px;font-size:14px;color:#5b6876}
+.modalRef b{font-family:Inter,Arial,sans-serif;font-size:22px;letter-spacing:.06em;color:#001733}
+.modalRef small{font-size:12px}
+.modalSteps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px;text-align:left}
+.modalSteps li{display:flex;align-items:center;gap:10px;font-size:14.5px;background:#f8fafc;border-radius:12px;padding:9px 12px}
+.modalSteps b{flex:none;width:26px;height:26px;border-radius:50%;background:#001733;color:#fff;display:grid;place-items:center;font-family:Inter,Arial,sans-serif;font-size:13px}
+.modalShare{display:grid;gap:8px;background:#fff7ec;border:1.5px solid #ffd7b0;border-radius:16px;padding:12px;margin-bottom:12px}
+.modalShare p{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:14px;color:#7a3e00;text-align:left;font-weight:600}
+.modalShare p svg{flex:none;color:#fa750d;margin-top:2px}
+.modalShare .btnWa,.modalShare .btnGhost{width:100%}
+.modalThanks{color:#1a8a2e;font-weight:700}
+.modalFoot{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:14px}
+.modalFoot a,.modalFoot button{display:inline-flex;align-items:center;gap:5px;color:#0b2a52;font-weight:700;background:none;border:0;cursor:pointer;font:inherit;font-size:14px;padding:6px}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@media(max-width:640px){
+  .sheetBackdrop{align-items:flex-end;padding:0}
+  .sheet{width:100%;max-height:92vh;height:92vh;border-radius:20px 20px 0 0}
+  .modalBackdrop{align-items:flex-end;padding:0}
+  .modal{border-radius:22px 22px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.modal,.modalBackdrop{animation:none}}
+.sheetSearch input:focus,.sheetSearch input:focus-visible{outline:none!important;box-shadow:none!important;border:0!important}
+.sheetSearch:focus-within{box-shadow:0 0 0 3px rgba(250,117,13,.18)}

@@ -75,10 +75,11 @@ ${theme.customCss||''}
 const ThemeContext=createContext<{theme:StoreTheme;loaded:boolean}>({theme:defaultTheme,loaded:false})
 export const useStoreTheme=()=>useContext(ThemeContext)
 
-export default function ThemeProvider({children}:{children:React.ReactNode}){
-  const path=usePathname();const [theme,setTheme]=useState(defaultTheme);const [loaded,setLoaded]=useState(false)
-  useEffect(()=>{let alive=true;(async()=>{const {data}=await supabase.from('theme_settings').select('settings').eq('key','storefront').maybeSingle();if(!alive)return;setTheme(mergeTheme(data?.settings));setLoaded(true)})();return()=>{alive=false}},[])
-  useEffect(()=>{if(path.startsWith('/admin')){document.getElementById('nis-dynamic-theme')?.remove();return}let tag=document.getElementById('nis-dynamic-theme') as HTMLStyleElement|null;if(!tag){tag=document.createElement('style');tag.id='nis-dynamic-theme';document.head.appendChild(tag)}tag.textContent=css(theme);let icon=document.querySelector("link[rel='icon']") as HTMLLinkElement|null;if(theme.branding.faviconUrl){if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.appendChild(icon)}icon.href=theme.branding.faviconUrl}return()=>{}},[theme,path])
+// `initial` is the saved storefront theme read on the server, so colours and logo are right on first paint.
+export default function ThemeProvider({children,initial}:{children:React.ReactNode;initial?:any}){
+  const path=usePathname();const [theme,setTheme]=useState(()=>initial?mergeTheme(initial):defaultTheme);const [loaded,setLoaded]=useState(!!initial)
+  useEffect(()=>{let alive=true;(async()=>{const {data,error}=await supabase.from('theme_settings').select('settings').eq('key','storefront').maybeSingle();if(!alive||error)return;setTheme(mergeTheme(data?.settings));setLoaded(true)})();return()=>{alive=false}},[])
+  useEffect(()=>{if(path.startsWith('/admin'))return;let icon=document.querySelector("link[rel='icon']") as HTMLLinkElement|null;if(theme.branding.faviconUrl){if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.appendChild(icon)}icon.href=theme.branding.faviconUrl}return()=>{}},[theme,path])
   const value=useMemo(()=>({theme,loaded}),[theme,loaded])
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  return <ThemeContext.Provider value={value}>{!path.startsWith('/admin')&&<style id="nis-dynamic-theme" dangerouslySetInnerHTML={{__html:css(theme)}}/>}{children}</ThemeContext.Provider>
 }
