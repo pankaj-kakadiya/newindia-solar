@@ -16,6 +16,7 @@ export default function MarketingTags({settings}: {settings: MarketingSettings})
           function gtag(){dataLayer.push(arguments);}
           window.gtag=gtag;
           gtag('js',new Date());
+          ${settings.googleAdsLeadSendTo ? `window.__nisAdsLead='${settings.googleAdsLeadSendTo}';` : ''}
           ${googleIds.map(id => `gtag('config','${id}');`).join('\n          ')}
         }
       `}</Script>

@@ -63,6 +63,8 @@ export function trackPurchase(orderId: string, total: number) {
 export function trackLead(source: string) {
   safely(() => {
     gtag()?.('event', 'generate_lead', {lead_source: source, currency: 'INR'})
+    const adsLead = typeof window === 'undefined' ? null : (window as unknown as {__nisAdsLead?: string}).__nisAdsLead
+    if (adsLead) gtag()?.('event', 'conversion', {send_to: adsLead})
     fbq()?.('track', 'Lead', {content_name: source})
   })
 }
