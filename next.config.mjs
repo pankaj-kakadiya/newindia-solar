@@ -50,6 +50,9 @@ const nextConfig={
    {source:'/customize/:path*',destination:'/categories/acdb-dcdb-combo',permanent:true},
    ...retiredCategories.map(slug=>({source:`/categories/${slug}`,destination:'/categories',permanent:true}))
    ,{source:'/downloads/new-india-solar-product-catalogue.pdf',destination:'/downloads',permanent:true}
+   // Short links for ads, posters and WhatsApp (query strings such as ?type=home&utm_source=… are kept).
+   ,...['/camp','/abhiyan','/solar-abhiyan','/saurashtra'].map(source=>({source,destination:'/saurashtra-solar-abhiyan',permanent:false}))
+   ,...['/calculator','/subsidy-calculator','/solar-calculator'].map(source=>({source,destination:'/solar-subsidy-calculator',permanent:false}))
   ]
  },
  async rewrites(){
