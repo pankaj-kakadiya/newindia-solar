@@ -20,6 +20,8 @@ test('website registrations: public submit only through the function, campaign s
   await db.exec(await migration('_surya_ghar_village_campaign.sql'))
   await db.exec(await migration('_campaign_web_registrations.sql'))
   await db.exec(await migration('_campaign_web_registrations.sql')) // re-runnable
+  await db.exec(await migration('_web_registration_village_codes.sql'))
+  await db.exec(await migration('_web_registration_village_codes.sql')) // re-runnable
   const q=async(sql,args=[])=>(await db.query(sql,args)).rows
   async function as(who,fn){await db.exec('begin');try{if(who==='anon'){await db.exec('set local role anon')}else{await q("select set_config('request.jwt.claim.sub',$1,true)",[who]);await db.exec('set local role authenticated')}const r=await fn();await db.exec('commit');return r}catch(e){await db.exec('rollback');throw e}}
   const fails=async(who,sql,args=[])=>{try{await as(who,()=>q(sql,args));return false}catch(e){return e.message||true}}
@@ -30,7 +32,7 @@ test('website registrations: public submit only through the function, campaign s
   assert.equal(first.ok,true);assert.equal(first.duplicate,false)
   const again=await submit(base)
   assert.equal(again.id,first.id,'a double tap returns the same registration');assert.equal(again.duplicate,true)
-  const village=await submit({...base,reg_type:'village',role:'sarpanch',homes_estimate:'50–100'})
+  const village=await submit({...base,reg_type:'village',role:'sarpanch',homes_estimate:'50–100',district_code:'447',taluka_code:'3812',village_code:'516101',village_gu:'ખાંભા',village_custom:true})
   assert.notEqual(village.id,first.id)
 
   for(const [bad,code] of [[{mobile:'12345'},'invalid_mobile'],[{full_name:'R'},'invalid_name'],[{village:''},'invalid_village'],[{consent:false},'consent_required'],[{reg_type:'shop'},'invalid_type']]){
@@ -47,8 +49,13 @@ test('website registrations: public submit only through the function, campaign s
   assert.ok(await fails(SALES,"update campaign_web_registrations set status='maybe'"),'known statuses only')
   assert.equal(await as(SALES,async()=>(await q('delete from campaign_web_registrations returning id')).length),0,'sales cannot delete')
 
+  const vrow=(await as(SALES,()=>q('select district_code,taluka_code,village_code,village_gu,village_custom from campaign_web_registrations where id=$1',[village.id])))[0]
+  assert.deepEqual(vrow,{district_code:'447',taluka_code:'3812',village_code:'516101',village_gu:'ખાંભા',village_custom:false},'LGD codes stored; a picked village is never marked custom')
+  const typed=await submit({...base,village:'Navu Gam',village_custom:true,village_code:'abc'})
+  assert.equal((await as(SALES,()=>q('select village_custom,village_code from campaign_web_registrations where id=$1',[typed.id])))[0].village_custom,true,'typed village is flagged')
+
   // Five per mobile per day.
-  for(let i=0;i<3;i++)await submit({...base,village:`V${i}`})
+  for(let i=0;i<2;i++)await submit({...base,village:`V${i}`})
   assert.match(String(await fails('anon','select public.submit_campaign_registration($1::jsonb)',[JSON.stringify({...base,village:'V9'})])),/too_many/)
  }finally{await db.close()}
 })

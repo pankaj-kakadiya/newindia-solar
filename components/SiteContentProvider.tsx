@@ -23,16 +23,26 @@ const fallbackNav:CmsNavItem[]=[
 type Ctx={site:any;home:any;footer:any;seo:any;abhiyan:any;navigation:CmsNavItem[];footerPages:CmsFooterPage[];loading:boolean;reload:()=>Promise<void>}
 const SiteContentContext=createContext<Ctx>({...defaults,abhiyan:null,navigation:fallbackNav,footerPages:[],loading:false,reload:async()=>{}})
 
-export function SiteContentProvider({children}:{children:React.ReactNode}){
- const [content,setContent]=useState<any>(defaults),[navigation,setNavigation]=useState<CmsNavItem[]>(fallbackNav),[footerPages,setFooterPages]=useState<CmsFooterPage[]>([]),[loading,setLoading]=useState(true)
+export type SiteContentInitial={settings:{key:string;value:any}[];navigation:CmsNavItem[];footerPages:CmsFooterPage[]}
+
+function buildContent(rows:{key:string;value:any}[]){
+ const next:any={...defaults};for(const r of rows||[])next[r.key]={...(defaults as any)[r.key],...(r.value||{})}
+  next.home={...defaults.home,...next.home,hero:{...defaults.home.hero,...next.home.hero},visibility:{...defaults.home.visibility,...next.home.visibility},section_order:normalizeHomeSections(next.home.section_order)}
+   return next
+}
+
+// `initial` comes from the server (app/layout.tsx), so the first paint already shows the admin content
+// instead of the built-in defaults; the browser still refreshes it once after load.
+export function SiteContentProvider({children,initial}:{children:React.ReactNode;initial?:SiteContentInitial|null}){
+ const [content,setContent]=useState<any>(()=>initial?buildContent(initial.settings):defaults),[navigation,setNavigation]=useState<CmsNavItem[]>(()=>initial?.navigation?.length?initial.navigation:fallbackNav),[footerPages,setFooterPages]=useState<CmsFooterPage[]>(()=>initial?.footerPages||[]),[loading,setLoading]=useState(!initial)
  async function load(){
   const [s,n,p]=await Promise.all([
    supabase.from('cms_settings').select('key,value'),
    supabase.from('cms_navigation_items').select('id,area,label,href,sort_order,is_active,is_external').eq('is_active',true).order('sort_order'),
    supabase.from('cms_pages').select('id,slug,title,sort_order').eq('status','published').eq('show_in_footer',true).order('sort_order')
   ])
-  const next:any={...defaults};for(const r of s.data||[])next[r.key]={...(defaults as any)[r.key],...(r.value||{})}
-  next.home={...defaults.home,...next.home,hero:{...defaults.home.hero,...next.home.hero},visibility:{...defaults.home.visibility,...next.home.visibility},section_order:normalizeHomeSections(next.home.section_order)}
+  if(s.error){setLoading(false);return}
+  const next=buildContent((s.data||[]) as any)
   setContent(next);if((n.data||[]).length)setNavigation(n.data as CmsNavItem[]);setFooterPages((p.data||[]) as CmsFooterPage[]);setLoading(false)
  }
  useEffect(()=>{load()},[])

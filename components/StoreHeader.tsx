@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import {usePathname, useRouter} from 'next/navigation'
-import {ArrowRight,ArrowUpRight,Boxes,Building2,Cable,ChevronDown,CircleGauge,FileText,Headphones,Layers,Menu,PackageCheck,PlugZap,Search,Settings2,ShieldCheck,ShoppingCart,Sparkles,User,Wrench,X,Zap} from 'lucide-react'
+import {ArrowRight,ArrowUpRight,Boxes,Building2,Cable,ChevronDown,CircleGauge,FileText,Headphones,Layers,Menu,PackageCheck,PlugZap,Search,Settings2,ShieldCheck,ShoppingCart,Sparkles,User,Wrench,X,Zap,Calculator,Sun} from 'lucide-react'
 import {FormEvent,KeyboardEvent,useEffect,useMemo,useRef,useState} from 'react'
 import {supabase} from '../lib/supabase'
 import {useCart} from './CartProvider'
@@ -23,7 +23,7 @@ const smartTerms=['ACDB','DCDB','ACDB DCDB Combo','Single Phase ACDB','1 In 1 Ou
 const hiddenCmsLabels=new Set(['products','customize','bulk order','project rfq'])
 function isProductSuggestion(value:SearchSuggestion):value is SearchProduct{return 'slug' in value}
 
-export default function StoreHeader(){
+export default function StoreHeader({campaign}:{campaign?:'abhiyan'|'calculator'}={}){
  const pathname=usePathname(),router=useRouter(),{count}=useCart(),{theme}=useStoreTheme(),{site,navigation,abhiyan}=useSiteContent(),abhiyanOn=abhiyan?.enabled!==false,branding=theme.branding
  const [mobileOpen,setMobileOpen]=useState(false),[mobileSection,setMobileSection]=useState<MenuName|null>('products'),[mega,setMega]=useState<MenuName|null>(null),[searchOpen,setSearchOpen]=useState(false),[query,setQuery]=useState(''),[items,setItems]=useState<SearchProduct[]>([]),[active,setActive]=useState(0)
  const headerRef=useRef<HTMLElement|null>(null),headerLogo=branding.headerLogoUrl||branding.logoUrl,mobileLogo=branding.mobileLogoUrl||headerLogo
@@ -57,10 +57,14 @@ export default function StoreHeader(){
      {headerLinks.map(item=><span className="nhCmsNavItem" key={item.id}>{navigationLink(item)}</span>)}
     </nav>
     <div className="nhActions">
+     {campaign?<>
+      {campaign==='abhiyan'?<Link href="/solar-subsidy-calculator" className="nhQuoteAction nhCampaignAction"><Calculator size={16}/><span className="nhCampLong">સબસિડી કેલ્ક્યુલેટર</span><span className="nhCampShort">કેલ્ક્યુલેટર</span></Link>:<Link href="/saurashtra-solar-abhiyan" className="nhQuoteAction nhCampaignAction"><Sun size={16}/><span className="nhCampLong">મફત કેમ્પ રજીસ્ટ્રેશન</span><span className="nhCampShort">રજીસ્ટ્રેશન</span></Link>}
+     </>:<>
      <button className="nhSearchAction" aria-label="Search products" onClick={()=>{setMega(null);setSearchOpen(true)}}><Search size={19}/><span>Search</span><kbd>⌘K</kbd></button>
      <Link href="/bulk-order" className="nhQuoteAction"><FileText size={16}/><span>Project RFQ</span></Link>
      <Link href="/account" aria-label="My account"><User size={19}/></Link>
      <Link href="/cart" className="nhCart" aria-label={`Cart with ${count} items`}><ShoppingCart size={19}/>{count>0&&<b>{count>99?'99+':count}</b>}</Link>
+     </>}
     </div>
    </div>
    {mega==='products'&&<div className="nhMega" id="products-mega-menu"><div className="container nhMegaProducts"><div className="nhMegaMain"><div className="nhMegaTitle"><div><span>PRODUCT CATALOGUE</span><h2>Solar ACDB, DCDB & combos</h2></div><Link href="/shop" onClick={closeAll}>View all products <ArrowRight size={15}/></Link></div><div className="nhMegaGrid">{productGroups.map(({name,desc,href,icon:Icon})=><Link key={name} href={href} onClick={closeAll}><i><Icon size={18}/></i><span><b>{name}</b><small>{desc}</small></span><ArrowRight size={14}/></Link>)}</div></div><aside className="nhMegaAside"><span>PROJECT BUYING</span><h3>Buying for a project?</h3><p>Get the ACDB and DCDB for one system as a matched combo, or send your full quantity requirement for project pricing.</p><Link href="/categories/acdb-dcdb-combo" onClick={closeAll}><Layers size={17}/> Shop ACDB + DCDB combos</Link><Link href="/bulk-order" onClick={closeAll}><FileText size={17}/> Submit project RFQ</Link><div><ShieldCheck size={16}/><span><b>Tested. Packed. Guaranteed.</b><small>Built for installation workflows.</small></span></div></aside></div></div>}

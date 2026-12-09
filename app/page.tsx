@@ -4,7 +4,8 @@ import {supabase} from '../lib/supabase'
 import {isStorefrontProduct} from '../lib/storefront-scope'
 import {withCategoryCatalogues, type HomeProduct, type HomeDownload} from '../lib/homepage-sections'
 
-export const dynamic='force-dynamic'
+// Served from cache and refreshed every 60 s, so a reload never waits on the database.
+export const revalidate=60
 
 export async function generateMetadata():Promise<Metadata>{
   const {data}=await supabase.from('cms_settings').select('value').eq('key','seo').abortSignal(AbortSignal.timeout(6000)).maybeSingle()

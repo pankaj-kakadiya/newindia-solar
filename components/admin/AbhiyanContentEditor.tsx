@@ -88,9 +88,8 @@ export default function AbhiyanContentEditor({canEdit=true}:{canEdit?:boolean}){
     <Text label="Success title" value={c.form.successTitle} onChange={v=>up(d=>{d.form.successTitle=v})}/>
     <Text label="Success message — village camp" area value={c.form.successVillage} onChange={v=>up(d=>{d.form.successVillage=v})}/>
     <Text label="Success message — individual home" area value={c.form.successHome} onChange={v=>up(d=>{d.form.successHome=v})}/>
-    <span className="abhEdLabel">Districts in the form (English is saved, Gujarati is shown)</span>
-    <div className="abhEdList">{c.districts.map((x,i)=><div key={i} className="abhEdRow"><input value={x.en} placeholder="English" onChange={e=>up(d=>{d.districts[i].en=e.target.value})}/><input value={x.gu} placeholder="ગુજરાતી" onChange={e=>up(d=>{d.districts[i].gu=e.target.value})}/><RowTools i={i} n={c.districts.length} onMove={m=>up(d=>{d.districts=move(d.districts,i,m)})} onDelete={()=>up(d=>{d.districts.splice(i,1)})}/></div>)}<button type="button" className="adminBtn ghost" onClick={()=>up(d=>{d.districts.push({en:'',gu:''})})}><Plus size={14}/>Add district</button></div>
-   </Box>
+    <p className="abhEdHelp">Village list: the form uses the full government list of Gujarat (34 districts, 304 talukas, 19,201 villages), searchable in Gujarati and English. People can also type a village that is missing.</p>
+      </Box>
 
    <Box title="Camp steps"><PairEdit items={c.steps} onChange={v=>up(d=>{d.steps=v})} titleLabel="Step title" bodyLabel="Step text"/></Box>
 
