@@ -104,3 +104,7 @@ html body main.pdPage .pdTaxLine>div{min-width:0}
 html body main.pdPage .pdTaxLine>div:first-child b{color:#0f7a3d}
 @media (max-width:420px){html body main.pdPage .pdTaxLine{grid-template-columns:1fr 1fr}html body main.pdPage .pdTaxLine>div:last-child{grid-column:1/-1}}
 html body .cvCard .cvPrice>small{display:block;margin-top:2px;color:#0f7a3d;font-weight:600}
+
+/* Saurashtra Solar Abhiyan links in the store header */
+.nhAbhiyanLink{color:#c25400!important;font-weight:800!important;background:#fff3e6;border-radius:999px;padding:6px 11px!important;white-space:nowrap}.nhAbhiyanLink:hover{background:#ffe6cc}.nhMobileAbhiyan{color:#c25400!important;font-weight:800!important;background:#fff3e6;border-radius:10px}
+@media(max-width:640px){body:has([data-abhiyan-bar]) .supportLauncher{bottom:calc(76px + env(safe-area-inset-bottom))!important}}

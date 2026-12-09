@@ -2,7 +2,7 @@
 
 import {ChangeEvent,useEffect,useMemo,useState} from 'react'
 import * as XLSX from 'xlsx'
-import {ArrowRight,Building2,Calculator,CalendarClock,Check,ClipboardList,Download,FileText,Landmark,LayoutDashboard,MapPin,MessageCircle,Phone,Plus,RefreshCw,Save,Search,Tent,Target,Trash2,Upload,Users,X} from 'lucide-react'
+import {ArrowRight,Building2,Globe2,Calculator,CalendarClock,Check,ClipboardList,Download,FileText,Landmark,LayoutDashboard,MapPin,MessageCircle,Phone,Plus,RefreshCw,Save,Search,Tent,Target,Trash2,Upload,Users,X} from 'lucide-react'
 import {supabase} from '../../../lib/supabase'
 import Toasts from '../../../components/admin/campaign/Toasts'
 import {canAdmin} from '../../../lib/adminAccess'
@@ -10,13 +10,14 @@ import {PlaceFields,VenueFields} from '../../../components/admin/campaign/PlaceF
 import PlacesTab from '../../../components/admin/campaign/PlacesTab'
 import VendorsTab from '../../../components/admin/campaign/VendorsTab'
 import TeamTab from '../../../components/admin/campaign/TeamTab'
+import WebRegistrationsTab from '../../../components/admin/campaign/WebRegistrationsTab'
 import {installsIn,vendorStatusLabel} from '../../../lib/campaign-vendors'
 import {LeadProcessPanel,ProcessChip,ProcessTab} from '../../../components/admin/campaign/ProcessSteps'
 import {INSTALL_STEPS,setStepDone} from '../../../lib/installation-process'
 import {findVillage,type VillageRow} from '../../../lib/gujarat-places'
 import {CAMPAIGN_DISTRICTS,CAMPAIGN_METRICS,CAMPAIGN_STAGES,SURYA_GHAR_RULES,calcSuryaGharSubsidy,leadsFromSheetRows,metricActual,normalizeMobile,reachedStage,stageLabel,whatsappLink} from '../../../lib/surya-ghar-campaign'
 
-type Tab='overview'|'leads'|'process'|'vendors'|'team'|'camps'|'places'|'targets'|'calculator'
+type Tab='overview'|'web'|'leads'|'process'|'vendors'|'team'|'camps'|'places'|'targets'|'calculator'
 const money=(n:any)=>`₹${Math.round(Number(n||0)).toLocaleString('en-IN')}`
 const day=(v:any)=>v?new Date(v).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—'
 const dateInput=(v:any)=>v?String(v).slice(0,10):''
@@ -199,6 +200,7 @@ export default function SuryaGharCampaign(){
 
   <div className="reportsTabs" role="tablist">
    <button role="tab" aria-selected={tab==='overview'} className={tab==='overview'?'active':''} onClick={()=>setTab('overview')}><LayoutDashboard size={16}/>Overview</button>
+   <button role="tab" aria-selected={tab==='web'} className={tab==='web'?'active':''} onClick={()=>setTab('web')}><Globe2 size={16}/>Website registrations</button>
    <button role="tab" aria-selected={tab==='leads'} className={tab==='leads'?'active':''} onClick={()=>setTab('leads')}><Users size={16}/>Leads ({leads.length})</button>
    <button role="tab" aria-selected={tab==='process'} className={tab==='process'?'active':''} onClick={()=>setTab('process')}><ClipboardList size={16}/>Installation process</button>
    <button role="tab" aria-selected={tab==='vendors'} className={tab==='vendors'?'active':''} onClick={()=>setTab('vendors')}><Building2 size={16}/>Vendors{vendors.length?` (${vendors.length.toLocaleString('en-IN')})`:''}</button>
@@ -249,6 +251,8 @@ export default function SuryaGharCampaign(){
   {tab==='vendors'&&<VendorsTab vendors={vendors} leads={leads} can={can} reload={load} setErr={setErr} flash={flash} openLead={openLead} ready={vendorsReady}/>}
 
   {tab==='team'&&<TeamTab leads={leads} flash={flash} setErr={setErr}/>}
+
+  {tab==='web'&&<WebRegistrationsTab can={can} flash={flash} setErr={setErr} reloadLeads={load}/>}
 
   {tab==='camps'&&<>
    <section className="campToolbar"><p className="muted campToolbarNote">One row per village camp. Leads link to a camp by its Camp ID.</p><div className="campToolbarActions">{can('create')&&<button className="adminBtn" onClick={()=>setCamp(blankCamp(camps.length+1))}><Plus size={16}/>Add camp</button>}</div></section>
