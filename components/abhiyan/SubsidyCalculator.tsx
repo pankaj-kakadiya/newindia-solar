@@ -6,16 +6,16 @@ import {ArrowRight, Calculator, CheckCircle2, IndianRupee, Info, PiggyBank, Sun,
 import '@fontsource/noto-sans-gujarati/400.css'
 import '@fontsource/noto-sans-gujarati/600.css'
 import '@fontsource/noto-sans-gujarati/800.css'
-import AbhiyanHeader from './AbhiyanHeader'
+import StoreHeader from '../StoreHeader'
 import RegistrationForm from './RegistrationForm'
 import StoreFooter from '../StoreFooter'
-import {CALC_DEFAULTS, calculateSolar, type CalcOption} from '../../lib/solar-calculator'
+import {calculateSolar, type CalcOption} from '../../lib/solar-calculator'
 import type {HouseholdCategory} from '../../lib/surya-ghar-campaign'
 import {captureUtm} from './tracking'
+import type {AbhiyanContent} from '../../lib/abhiyan-content'
 import s from './abhiyan.module.css'
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
-const QUICK_BILLS = [500, 1000, 1500, 2500, 4000]
 
 function months(n: number | null) {
   if (!n) return '—'
@@ -46,11 +46,12 @@ function OptionCard({o, title, badge, highlight}: {o: CalcOption; title: string;
   )
 }
 
-export default function SubsidyCalculator() {
+export default function SubsidyCalculator({content}: {content: AbhiyanContent}) {
+  const cfg = content.calculator
   const [mode, setMode] = useState<'bill' | 'units'>('bill')
   const [value, setValue] = useState('1500')
   const [category, setCategory] = useState<HouseholdCategory>('general')
-  const [rate, setRate] = useState(String(CALC_DEFAULTS.ratePerUnit))
+  const [rate, setRate] = useState(String(cfg.ratePerUnit))
   const [showForm, setShowForm] = useState(false)
 
   useEffect(() => {
@@ -60,19 +61,19 @@ export default function SubsidyCalculator() {
     if (units && /^\d+$/.test(units)) {setMode('units'); setValue(units)} else if (bill && /^\d+$/.test(bill)) setValue(bill)
   }, [])
 
-  const result = useMemo(() => calculateSolar({mode, value: Number(value), category, ratePerUnit: Number(rate)}), [mode, value, category, rate])
+  const result = useMemo(() => calculateSolar({mode, value: Number(value), category, ratePerUnit: Number(rate), unitsPerKwPerDay: cfg.unitsPerKwPerDay}), [mode, value, category, rate, cfg.unitsPerKwPerDay])
   const r = result?.recommended
-  const billValue = mode === 'bill' ? Number(value) || undefined : result ? Math.round(result.monthlyUnits * (Number(rate) || CALC_DEFAULTS.ratePerUnit)) : undefined
+  const billValue = mode === 'bill' ? Number(value) || undefined : result ? Math.round(result.monthlyUnits * (Number(rate) || cfg.ratePerUnit)) : undefined
 
   return (
     <div className={s.page}>
-      <AbhiyanHeader calculator />
+      <StoreHeader />
       <main id="main-content">
         <section className={`${s.hero} ${s.heroCalc}`} aria-labelledby="calc-title">
           <div className={s.wrap}>
             <span className={s.eyebrow}><Calculator size={15} aria-hidden="true" /> PM સૂર્ય ઘર + ગુજરાત ટોપ-અપ</span>
-            <h1 id="calc-title">સોલાર <em>સબસિડી કેલ્ક્યુલેટર</em></h1>
-            <p className={s.lead}>તમારું માસિક લાઇટ બિલ લખો – કેટલી સિસ્ટમ જોઈએ, કિંમત કેટલી, સબસિડી કેટલી મળે અને મહિને કેટલી બચત થાય તે તરત જુઓ.</p>
+            <h1 id="calc-title">{(() => {const i = cfg.highlight ? cfg.title.indexOf(cfg.highlight) : -1; return i < 0 ? cfg.title : <>{cfg.title.slice(0, i)}<em>{cfg.highlight}</em>{cfg.title.slice(i + cfg.highlight.length)}</>})()}</h1>
+            <p className={s.lead}>{cfg.lead}</p>
           </div>
         </section>
 
@@ -90,7 +91,7 @@ export default function SubsidyCalculator() {
                 </label>
                 {mode === 'bill' && (
                   <div className={s.quick} role="group" aria-label="ઝડપી પસંદગી">
-                    {QUICK_BILLS.map(b => <button type="button" key={b} aria-pressed={Number(value) === b} onClick={() => setValue(String(b))}>₹{b.toLocaleString('en-IN')}</button>)}
+                    {cfg.quickBills.map(b => <button type="button" key={b} aria-pressed={Number(value) === b} onClick={() => setValue(String(b))}>₹{b.toLocaleString('en-IN')}</button>)}
                   </div>
                 )}
                 <p id="calc-hint" className={s.hint}>બે મહિનાનું બિલ આવતું હોય તો તેને અડધું કરીને લખો.</p>
@@ -108,7 +109,7 @@ export default function SubsidyCalculator() {
                     <span>યુનિટ દીઠ સરેરાશ ભાવ (₹)</span>
                     <input inputMode="decimal" value={rate} onChange={e => setRate(e.target.value.replace(/[^\d.]/g, '').slice(0, 5))} />
                   </label>
-                  <p className={s.hint}>1 kW સોલાર સૌરાષ્ટ્રમાં રોજ આશરે {CALC_DEFAULTS.unitsPerKwPerDay} યુનિટ બનાવે (2.18 kW ≈ 9 યુનિટ/દિવસ).</p>
+                  <p className={s.hint}>1 kW સોલાર સૌરાષ્ટ્રમાં રોજ આશરે {cfg.unitsPerKwPerDay} યુનિટ બનાવે (2.18 kW ≈ {Math.round(cfg.unitsPerKwPerDay * 2.18)} યુનિટ/દિવસ).</p>
                 </details>
               </div>
 
@@ -131,20 +132,20 @@ export default function SubsidyCalculator() {
                       </button>
                       <Link href="/saurashtra-solar-abhiyan" className={s.btnGhost}>અભિયાનની પૂરી માહિતી</Link>
                     </div>
-                    <p className={s.disclaimer}>આ અંદાજ છે. કિંમત MNRE બેન્ચમાર્ક અને ગુજરાત GR તા. 22-10-2026 મુજબ છે; 2.18 kW થી મોટી સિસ્ટમનો અંતિમ ભાવ સર્વે પછી નક્કી થાય. બચત તમારા વપરાશ, ધાબા અને વીજ દર પર આધારિત છે. સબસિડીની અંતિમ રકમ વીજ કંપની / પોર્ટલ નક્કી કરે.</p>
+                    <p className={s.disclaimer}>{cfg.disclaimer}</p>
                   </>
                 )}
               </div>
             </div>
             {showForm && r && (
               <div className={s.calcForm}>
-                <RegistrationForm id="calc-register" initialType="home" kw={r.kw} bill={billValue} />
+                <RegistrationForm id="calc-register" initialType="home" kw={r.kw} bill={billValue} content={content} />
               </div>
             )}
           </div>
         </section>
       </main>
-      <StoreFooter />
+      <StoreFooter hideCta />
     </div>
   )
 }

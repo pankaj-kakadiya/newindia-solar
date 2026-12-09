@@ -20,8 +20,8 @@ const fallbackNav:CmsNavItem[]=[
  {id:'fb1',area:'footer_buy',label:'ACDB + DCDB Combo',href:'/categories/acdb-dcdb-combo',sort_order:10,is_active:true,is_external:false},{id:'fb2',area:'footer_buy',label:'Bulk Order',href:'/bulk-order',sort_order:20,is_active:true,is_external:false},{id:'fb3',area:'footer_buy',label:'Cart',href:'/cart',sort_order:30,is_active:true,is_external:false},{id:'fb4',area:'footer_buy',label:'Account',href:'/login',sort_order:40,is_active:true,is_external:false}
 ]
 
-type Ctx={site:any;home:any;footer:any;seo:any;navigation:CmsNavItem[];footerPages:CmsFooterPage[];loading:boolean;reload:()=>Promise<void>}
-const SiteContentContext=createContext<Ctx>({...defaults,navigation:fallbackNav,footerPages:[],loading:false,reload:async()=>{}})
+type Ctx={site:any;home:any;footer:any;seo:any;abhiyan:any;navigation:CmsNavItem[];footerPages:CmsFooterPage[];loading:boolean;reload:()=>Promise<void>}
+const SiteContentContext=createContext<Ctx>({...defaults,abhiyan:null,navigation:fallbackNav,footerPages:[],loading:false,reload:async()=>{}})
 
 export function SiteContentProvider({children}:{children:React.ReactNode}){
  const [content,setContent]=useState<any>(defaults),[navigation,setNavigation]=useState<CmsNavItem[]>(fallbackNav),[footerPages,setFooterPages]=useState<CmsFooterPage[]>([]),[loading,setLoading]=useState(true)
@@ -36,7 +36,7 @@ export function SiteContentProvider({children}:{children:React.ReactNode}){
   setContent(next);if((n.data||[]).length)setNavigation(n.data as CmsNavItem[]);setFooterPages((p.data||[]) as CmsFooterPage[]);setLoading(false)
  }
  useEffect(()=>{load()},[])
- const value=useMemo(()=>({site:content.site,home:content.home,footer:content.footer,seo:content.seo,navigation,footerPages,loading,reload:load}),[content,navigation,footerPages,loading])
+ const value=useMemo(()=>({site:content.site,home:content.home,footer:content.footer,seo:content.seo,abhiyan:content.abhiyan||null,navigation,footerPages,loading,reload:load}),[content,navigation,footerPages,loading])
  return <SiteContentContext.Provider value={value}>{children}</SiteContentContext.Provider>
 }
 export const useSiteContent=()=>useContext(SiteContentContext)

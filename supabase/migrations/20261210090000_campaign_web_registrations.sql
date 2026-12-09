@@ -119,3 +119,15 @@ do $$ begin
     execute $t$create trigger campaign_web_registrations_activity after update or delete on public.campaign_web_registrations for each row execute function nis_security.log_row_change('campaigns')$t$;
   end if;
 end $$;
+
+-- Editable content for the Abhiyan page, calculator and homepage block lives in cms_settings key 'abhiyan'
+-- (Admin → Content → Solar Abhiyan). An empty row means "use the built-in defaults".
+do $$ begin
+  if to_regclass('public.cms_settings') is not null then
+    begin
+      insert into public.cms_settings(key,value) values('abhiyan','{}'::jsonb) on conflict(key) do nothing;
+    exception when others then
+      raise warning 'cms_settings row for abhiyan not created (%). The website uses its defaults until it is saved from Admin → Content → Solar Abhiyan.', sqlerrm;
+    end;
+  end if;
+end $$;

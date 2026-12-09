@@ -7,18 +7,27 @@ import '@fontsource/noto-sans-gujarati/400.css'
 import '@fontsource/noto-sans-gujarati/600.css'
 import '@fontsource/noto-sans-gujarati/800.css'
 import RegistrationForm, {type RegType} from './RegistrationForm'
-import AbhiyanHeader from './AbhiyanHeader'
+import StoreHeader from '../StoreHeader'
 import StoreFooter from '../StoreFooter'
 import {calcSuryaGharSubsidy} from '../../lib/surya-ghar-campaign'
-import {ABHIYAN, DOCUMENTS_GU, FAQ_GU, INCLUDED_GU, STEPS_GU, whatsappHref} from '../../lib/saurashtra-abhiyan'
+import {ABHIYAN_KW, abhiyanFiller, telHref, waHref, type AbhiyanContent} from '../../lib/abhiyan-content'
 import s from './abhiyan.module.css'
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+const CHIP_ICONS = [Sun, Landmark, Zap, Lightbulb, BadgeCheck, CheckCircle2]
 
-export default function AbhiyanLanding() {
+function Highlight({text, part}: {text: string; part: string}) {
+  const i = part ? text.indexOf(part) : -1
+  if (i < 0) return <>{text}</>
+  return <>{text.slice(0, i)}<em>{part}</em>{text.slice(i + part.length)}</>
+}
+
+export default function AbhiyanLanding({content: c}: {content: AbhiyanContent}) {
   const [regType, setRegType] = useState<RegType>('village')
-  const general = calcSuryaGharSubsidy(ABHIYAN.systemKw, 'general')
-  const sc = calcSuryaGharSubsidy(ABHIYAN.systemKw, 'sc')
+  const f = abhiyanFiller(c)
+  const general = calcSuryaGharSubsidy(ABHIYAN_KW, 'general')
+  const sc = calcSuryaGharSubsidy(ABHIYAN_KW, 'sc')
+  const tel = telHref(c.phone)
 
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('type')
@@ -32,93 +41,85 @@ export default function AbhiyanLanding() {
 
   return (
     <div className={s.page}>
-      <AbhiyanHeader />
+      <StoreHeader />
       <main id="main-content">
         <section className={s.hero} aria-labelledby="abhiyan-title">
           <div className={s.wrap}>
             <div className={s.heroGrid}>
               <div className={s.heroCopy}>
-                <span className={s.eyebrow}><Sun size={15} aria-hidden="true" /> {ABHIYAN.nameGu} • {ABHIYAN.taglineGu}</span>
-                <h1 id="abhiyan-title">તમારા ગામમાં <em>મફત સોલાર કેમ્પ</em></h1>
-                <p className={s.lead}>ઘરે બેઠા 1 મિનિટમાં રજીસ્ટર કરો. સરપંચ કે આગેવાન આખા ગામનો કેમ્પ નોંધાવી શકે, અથવા ફક્ત તમારા ઘર માટે વ્યક્તિગત રજીસ્ટ્રેશન કરો. અમારી ટીમ તમને ફોન કરશે.</p>
+                <span className={s.eyebrow}><Sun size={15} aria-hidden="true" /> {f(c.hero.eyebrow)}</span>
+                <h1 id="abhiyan-title"><Highlight text={f(c.hero.title)} part={f(c.hero.highlight)} /></h1>
+                <p className={s.lead}>{f(c.hero.lead)}</p>
                 <ul className={s.chips}>
-                  <li><Sun size={16} aria-hidden="true" /> 2.18 kW સિસ્ટમ</li>
-                  <li><Landmark size={16} aria-hidden="true" /> 90% સરકારી સબસિડી</li>
-                  <li><Zap size={16} aria-hidden="true" /> મંજૂરી પછી 2–3 દિવસમાં ફિટિંગ</li>
-                  <li><Lightbulb size={16} aria-hidden="true" /> 50 કનેક્શન = 50 સ્ટ્રીટલાઇટ મફત*</li>
+                  {c.hero.chips.map((chip, i) => {const Icon = CHIP_ICONS[i % CHIP_ICONS.length]; return <li key={i}><Icon size={16} aria-hidden="true" /> {f(chip)}</li>})}
                 </ul>
                 <div className={s.priceCard}>
-                  <span>પાત્ર પરિવારે ભરવાના ફક્ત</span>
+                  <span>{f(c.hero.priceLabel)}</span>
                   <strong>{inr(general.householdPays)}</strong>
-                  <small>SC/ST પરિવાર {inr(sc.householdPays)} • {inr(general.benchmark)} ની સિસ્ટમ • શરતો લાગુ</small>
+                  <small>{f(c.hero.priceNote)}</small>
                 </div>
                 <div className={s.heroCtas}>
                   <button type="button" className={s.btnPrimary} onClick={() => goRegister('village')}><Users size={18} aria-hidden="true" /> ગામનો કેમ્પ રજીસ્ટર કરો</button>
                   <button type="button" className={s.btnLight} onClick={() => goRegister('home')}><Home size={18} aria-hidden="true" /> વ્યક્તિગત રજીસ્ટ્રેશન</button>
                 </div>
               </div>
-              <RegistrationForm key={regType} initialType={regType} />
+              <RegistrationForm key={regType} initialType={regType} content={c} />
             </div>
           </div>
         </section>
 
-        <section className={s.stats} aria-label="મુખ્ય આંકડા">
+        {c.sections.stats && <section className={s.stats} aria-label="મુખ્ય આંકડા">
           <div className={s.wrap}>
             <div><b>{inr(general.householdPays)}</b><span>સામાન્ય પરિવાર</span></div>
             <div><b>{inr(sc.householdPays)}</b><span>SC / ST પરિવાર</span></div>
             <div><b>{inr(general.governmentTotal)}</b><span>કુલ સરકારી સબસિડી</span></div>
             <div><b>2–3 દિવસ</b><span>મંજૂરી પછી ફિટિંગ</span></div>
           </div>
-        </section>
+        </section>}
 
-        <section className={s.section} aria-labelledby="steps-title">
+        {c.sections.steps && c.steps.length > 0 && <section className={s.section} aria-labelledby="steps-title">
           <div className={s.wrap}>
-            <div className={s.head}><span>4 સરળ પગલાં</span><h2 id="steps-title">કેમ્પ કેવી રીતે થાય?</h2></div>
+            <div className={s.head}><span>{c.steps.length} સરળ પગલાં</span><h2 id="steps-title">કેમ્પ કેવી રીતે થાય?</h2></div>
             <ol className={s.steps}>
-              {STEPS_GU.map((step, i) => (
-                <li key={step.title}><i>{i + 1}</i><div><h3>{step.title}</h3><p>{step.body}</p></div></li>
-              ))}
+              {c.steps.map((step, i) => <li key={i}><i>{i + 1}</i><div><h3>{f(step.title)}</h3><p>{f(step.body)}</p></div></li>)}
             </ol>
           </div>
-        </section>
+        </section>}
 
-        <section className={`${s.section} ${s.soft}`} aria-labelledby="price-title">
+        {c.sections.price && <section className={`${s.section} ${s.soft}`} aria-labelledby="price-title">
           <div className={s.wrap}>
             <div className={s.split}>
               <div>
-                <div className={s.head}><span>પૂરો હિસાબ</span><h2 id="price-title">{inr(general.benchmark)} નું સોલાર – તમે ભરો ફક્ત {inr(general.householdPays)}</h2></div>
+                <div className={s.head}><span>પૂરો હિસાબ</span><h2 id="price-title">{f(c.priceTitle)}</h2></div>
                 <ul className={s.ticks}>
-                  <li><CheckCircle2 size={20} aria-hidden="true" /> રજીસ્ટ્રેશન વખતે {inr(general.householdPays)} – આ જ તમારો પૂરો હિસ્સો</li>
-                  <li><CheckCircle2 size={20} aria-hidden="true" /> ઇન્સ્ટોલેશન વખતે સબસિડીની રકમના 2 ચેક ન્યૂ ઇન્ડિયાના નામે</li>
-                  <li><CheckCircle2 size={20} aria-hidden="true" /> સબસિડી તમારા ખાતામાં આવે પછી જ, તમને જાણ કરીને ચેક જમા</li>
-                  <li><CheckCircle2 size={20} aria-hidden="true" /> વીજ કંપની ટેકનિકલ મંજૂરી ના આપે તો {inr(general.householdPays)} પૂરા પરત</li>
+                  {c.pricePoints.map((p, i) => <li key={i}><CheckCircle2 size={20} aria-hidden="true" /> {f(p)}</li>)}
                 </ul>
               </div>
               <div className={s.bill}>
-                <div><span>2.18 kWp સિસ્ટમ કિંમત (GST સહિત)</span><b>{inr(general.benchmark)}</b></div>
+                <div><span>{ABHIYAN_KW} kWp સિસ્ટમ કિંમત (GST સહિત)</span><b>{inr(general.benchmark)}</b></div>
                 <div><span>કેન્દ્ર સરકાર સબસિડી (PM સૂર્ય ઘર)</span><b className={s.minus}>− {inr(general.central)}</b></div>
                 <div><span>ગુજરાત રાજ્ય ટોપ-અપ સબસિડી</span><b className={s.minus}>− {inr(general.state)}</b></div>
                 <div className={s.billTotal}><span>તમે ભરો (સામાન્ય પરિવાર)</span><b>{inr(general.householdPays)}</b></div>
-                <p>SC / ST પરિવાર: {inr(sc.householdPays)} • ગુજરાત GR તા. 22-10-2026 મુજબ • અંતિમ રકમ વીજ કંપની નક્કી કરે</p>
+                <p>{f(c.priceFootnote)}</p>
               </div>
             </div>
           </div>
-        </section>
+        </section>}
 
-        <section className={s.section} aria-labelledby="offer-title">
+        {c.sections.offer && <section className={s.section} aria-labelledby="offer-title">
           <div className={s.wrap}>
             <div className={s.offer}>
-              <div className={s.offerBadge}><Gift size={22} aria-hidden="true" /> ગામ માટે ખાસ ઓફર</div>
-              <div className={s.offerBig} aria-hidden="true">50 = 50</div>
-              <h2 id="offer-title">ગામમાં 50 કનેક્શન થાય, તો 50 સોલાર સ્ટ્રીટલાઇટ બિલકુલ મફત*</h2>
-              <p>ગામ કે ગ્રામ પંચાયતને કોઈ ખર્ચ નહીં. સરપંચશ્રી – આખા ગામનો કેમ્પ રજીસ્ટર કરો અને પડોશીઓને સાથે લાવો.</p>
+              <div className={s.offerBadge}><Gift size={22} aria-hidden="true" /> {f(c.offer.badge)}</div>
+              <div className={s.offerBig} aria-hidden="true">{c.offer.big}</div>
+              <h2 id="offer-title">{f(c.offer.title)}</h2>
+              <p>{f(c.offer.body)}</p>
               <button type="button" className={s.btnPrimary} onClick={() => goRegister('village')}><Users size={18} aria-hidden="true" /> ગામનો કેમ્પ રજીસ્ટર કરો</button>
-              <small>*એક જ ગામમાં ન્યૂ ઇન્ડિયા દ્વારા 50 રૂફટોપ સિસ્ટમ કમિશન થયા પછી, સરપંચ / પંચાયત સાથે નક્કી કરેલી જગ્યાએ. રોકડ કે ડિસ્કાઉન્ટ બદલે નહીં.</small>
+              <small>{f(c.offer.terms)}</small>
             </div>
           </div>
-        </section>
+        </section>}
 
-        <section className={`${s.section} ${s.soft}`} aria-labelledby="calc-teaser">
+        {c.sections.calculator && <section className={`${s.section} ${s.soft}`} aria-labelledby="calc-teaser">
           <div className={s.wrap}>
             <Link href="/solar-subsidy-calculator" className={s.calcTeaser}>
               <Calculator size={34} aria-hidden="true" />
@@ -126,56 +127,56 @@ export default function AbhiyanLanding() {
               <span>સબસિડી કેલ્ક્યુલેટર <ArrowRight size={18} aria-hidden="true" /></span>
             </Link>
           </div>
-        </section>
+        </section>}
 
-        <section className={s.section} aria-labelledby="included-title">
+        {c.sections.included && c.included.length > 0 && <section className={s.section} aria-labelledby="included-title">
           <div className={s.wrap}>
             <div className={s.head}><span>કોઈ છુપો ખર્ચ નહીં</span><h2 id="included-title">કિંમતમાં બધું સામેલ</h2></div>
             <div className={s.included}>
-              {INCLUDED_GU.map(item => <div key={item.title}><BadgeCheck size={22} aria-hidden="true" /><div><h3>{item.title}</h3><p>{item.sub}</p></div></div>)}
+              {c.included.map((item, i) => <div key={i}><BadgeCheck size={22} aria-hidden="true" /><div><h3>{f(item.title)}</h3><p>{f(item.body)}</p></div></div>)}
             </div>
           </div>
-        </section>
+        </section>}
 
-        <section className={`${s.section} ${s.soft}`} aria-labelledby="docs-title">
+        {(c.sections.documents || c.sections.faq) && <section className={`${s.section} ${s.soft}`} aria-labelledby="docs-title">
           <div className={s.wrap}>
             <div className={s.split}>
-              <div>
+              {c.sections.documents && <div>
                 <div className={s.head}><span>તૈયારી</span><h2 id="docs-title">કેમ્પમાં સાથે લાવવાના દસ્તાવેજ</h2></div>
                 <ul className={s.docs}>
-                  {DOCUMENTS_GU.map(doc => <li key={doc}><FileText size={18} aria-hidden="true" /> {doc}</li>)}
+                  {c.documents.map((doc, i) => <li key={i}><FileText size={18} aria-hidden="true" /> {f(doc)}</li>)}
                 </ul>
-                <p className={s.note}><ShieldCheck size={18} aria-hidden="true" /> લાઇટ બિલ અને બેંક ખાતામાં નામ સરખું હોવું જોઈએ. મીટર બાપુજીના નામે હોય તો પણ કેમ્પમાં મદદ મળશે.</p>
-              </div>
-              <div>
+                {c.documentsNote && <p className={s.note}><ShieldCheck size={18} aria-hidden="true" /> {f(c.documentsNote)}</p>}
+              </div>}
+              {c.sections.faq && c.faq.length > 0 && <div>
                 <div className={s.head}><span>પ્રશ્નો</span><h2>વારંવાર પૂછાતા પ્રશ્નો</h2></div>
                 <div className={s.faq}>
-                  {FAQ_GU.map(f => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}
+                  {c.faq.map((q, i) => <details key={i}><summary>{f(q.title)}</summary><p>{f(q.body)}</p></details>)}
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
-        </section>
+        </section>}
 
-        <section className={s.final} aria-labelledby="final-title">
+        {c.sections.final && <section className={s.final} aria-labelledby="final-title">
           <div className={s.wrap}>
-            <h2 id="final-title">તમારું ગામ હજી લિસ્ટમાં નથી? આજે જ રજીસ્ટર કરો!</h2>
-            <p><Clock3 size={17} aria-hidden="true" /> કેમ્પ ફક્ત {ABHIYAN.campsUntilGu} સુધી</p>
+            <h2 id="final-title">{f(c.final.title)}</h2>
+            {c.final.note && <p><Clock3 size={17} aria-hidden="true" /> {f(c.final.note)}</p>}
             <div className={s.heroCtas}>
               <button type="button" className={s.btnPrimary} onClick={() => goRegister('village')}><Users size={18} aria-hidden="true" /> ગામનો કેમ્પ</button>
               <button type="button" className={s.btnLight} onClick={() => goRegister('home')}><Home size={18} aria-hidden="true" /> વ્યક્તિગત રજીસ્ટ્રેશન</button>
             </div>
-            <p className={s.finalCall}>અથવા અમને ફોન કરો: <a href={`tel:${ABHIYAN.phoneTel}`}>{ABHIYAN.phoneDisplay}</a> – ફોન પર જ રજીસ્ટ્રેશન કરાવો, અથવા માહિતી મેળવો</p>
-            <small>PM સૂર્ય ઘર રજિસ્ટર્ડ વેન્ડર (PGVCL / DGVCL) • કિંમત અને સબસિડી સરકારી નિયમો મુજબ • *શરતો લાગુ</small>
+            <p className={s.finalCall}>અથવા અમને ફોન કરો: <a href={tel}>{c.phone}</a> – ફોન પર જ રજીસ્ટ્રેશન કરાવો, અથવા માહિતી મેળવો</p>
+            <small>{f(c.final.footnote)}</small>
           </div>
-        </section>
+        </section>}
       </main>
       <div className={s.mobileBar} data-abhiyan-bar="" role="region" aria-label="ઝડપી સંપર્ક">
-        <a href={`tel:${ABHIYAN.phoneTel}`}><Phone size={18} aria-hidden="true" /> ફોન</a>
-        <a href={whatsappHref('નમસ્તે, મારે સૌરાષ્ટ્ર સોલાર અભિયાન વિશે માહિતી જોઈએ છે.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> WhatsApp</a>
+        <a href={tel}><Phone size={18} aria-hidden="true" /> ફોન</a>
+        <a href={waHref(c.whatsapp, 'નમસ્તે, મારે સૌરાષ્ટ્ર સોલાર અભિયાન વિશે માહિતી જોઈએ છે.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> WhatsApp</a>
         <button type="button" onClick={() => goRegister(regType)}>રજીસ્ટર કરો</button>
       </div>
-      <StoreFooter />
+      <StoreFooter hideCta />
     </div>
   )
 }

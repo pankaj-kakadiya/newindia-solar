@@ -18,6 +18,7 @@ export type CalcInput = {
   value: number
   category: HouseholdCategory
   ratePerUnit?: number
+  unitsPerKwPerDay?: number
 }
 
 export type CalcOption = SubsidyBreakdown & {
@@ -43,9 +44,9 @@ export function monthlyGeneration(kw: number, unitsPerKwPerDay: number = CALC_DE
   return kw * unitsPerKwPerDay * 30
 }
 
-function option(kw: number, category: HouseholdCategory, monthlyUnits: number, rate: number): CalcOption {
+function option(kw: number, category: HouseholdCategory, monthlyUnits: number, rate: number, yieldPerKw: number): CalcOption {
   const s = calcSuryaGharSubsidy(kw, category)
-  const gen = monthlyGeneration(kw)
+  const gen = monthlyGeneration(kw, yieldPerKw)
   const usedUnits = Math.min(gen, monthlyUnits || gen)
   const monthlySaving = round(usedUnits * rate)
   return {
@@ -60,17 +61,18 @@ function option(kw: number, category: HouseholdCategory, monthlyUnits: number, r
 
 export function calculateSolar(input: CalcInput): CalcResult | null {
   const rate = input.ratePerUnit && input.ratePerUnit > 0 ? input.ratePerUnit : CALC_DEFAULTS.ratePerUnit
+  const yieldPerKw = input.unitsPerKwPerDay && input.unitsPerKwPerDay > 0 ? input.unitsPerKwPerDay : CALC_DEFAULTS.unitsPerKwPerDay
   const value = Number(input.value)
   if (!Number.isFinite(value) || value <= 0) return null
   const monthlyUnits = round(input.mode === 'bill' ? value / rate : value)
   if (monthlyUnits <= 0) return null
-  const neededKw = monthlyUnits / monthlyGeneration(1)
+  const neededKw = monthlyUnits / monthlyGeneration(1, yieldPerKw)
   const stateKw = SURYA_GHAR_RULES.stateLimitKw
   let kw = Math.ceil(neededKw * 2) / 2
   kw = Math.min(CALC_DEFAULTS.maxKw, Math.max(CALC_DEFAULTS.minKw, kw))
   // Homes that need up to ~2.18 kW get the 2.18 kW Abhiyan system (household pays only 10%).
   if (neededKw <= stateKw + 0.15) kw = stateKw
-  const recommended = option(kw, input.category, monthlyUnits, rate)
-  const stateOffer = kw === stateKw ? null : option(stateKw, input.category, monthlyUnits, rate)
+  const recommended = option(kw, input.category, monthlyUnits, rate, yieldPerKw)
+  const stateOffer = kw === stateKw ? null : option(stateKw, input.category, monthlyUnits, rate, yieldPerKw)
   return {monthlyUnits, neededKw: Math.round(neededKw * 100) / 100, recommended, stateOffer}
 }

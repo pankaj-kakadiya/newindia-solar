@@ -4,7 +4,8 @@ import {FormEvent, useEffect, useRef, useState} from 'react'
 import {CheckCircle2, Home, Loader2, MessageCircle, Phone, Users} from 'lucide-react'
 import {supabase} from '../../lib/supabase'
 import {trackLead} from '../../lib/track'
-import {ABHIYAN, ABHIYAN_DISTRICTS, BILL_BANDS, HOMES_BANDS, ROLES, whatsappHref} from '../../lib/saurashtra-abhiyan'
+import {BILL_BANDS, HOMES_BANDS, ROLES} from '../../lib/saurashtra-abhiyan'
+import {DEFAULT_ABHIYAN_CONTENT, telHref, waHref, type AbhiyanContent} from '../../lib/abhiyan-content'
 import {captureUtm, readUtm, sourceFromUtm} from './tracking'
 import s from './abhiyan.module.css'
 
@@ -23,11 +24,8 @@ const ERRORS: Record<string, string> = {
   too_many: 'આ નંબરથી આજે ઘણાં રજીસ્ટ્રેશન થયાં છે. કૃપા કરીને અમને ફોન કરો.',
 }
 
-function guDistrict(en: string) {
-  return ABHIYAN_DISTRICTS.find(d => d.en === en)?.gu || en
-}
-
-function messageFor(type: RegType, d: Draft, extra?: {kw?: number; bill?: number}) {
+function messageFor(type: RegType, d: Draft, districts: AbhiyanContent['districts'], extra?: {kw?: number; bill?: number}) {
+  const guDistrict = (en: string) => districts.find(x => x.en === en)?.gu || en
   const lines = [
     type === 'village' ? 'નમસ્તે, મારે અમારા ગામમાં મફત સોલાર કેમ્પ રજીસ્ટર કરવો છે.' : 'નમસ્તે, મારે મારા ઘર માટે સોલાર રજીસ્ટ્રેશન કરવું છે.',
     `નામ: ${d.name}`,
@@ -48,7 +46,7 @@ function messageFor(type: RegType, d: Draft, extra?: {kw?: number; bill?: number
   return lines.join('\n')
 }
 
-export default function RegistrationForm({initialType = 'village', kw, bill, id = 'register'}: {initialType?: RegType; kw?: number; bill?: number; id?: string}) {
+export default function RegistrationForm({initialType = 'village', kw, bill, id = 'register', content = DEFAULT_ABHIYAN_CONTENT}: {initialType?: RegType; kw?: number; bill?: number; id?: string; content?: AbhiyanContent}) {
   const [type, setType] = useState<RegType>(initialType)
   const [d, setD] = useState<Draft>(EMPTY)
   const [consent, setConsent] = useState(true)
@@ -136,7 +134,8 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
     }
   }
 
-  const wa = whatsappHref(messageFor(type, d, {kw, bill}))
+  const wa = waHref(content.whatsapp, messageFor(type, d, content.districts, {kw, bill}))
+  const tel = telHref(content.phone)
 
   if (done) {
     return (
@@ -145,8 +144,8 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
           <CheckCircle2 size={44} aria-hidden="true" />
           {done === 'saved' ? (
             <>
-              <h3>રજીસ્ટ્રેશન થઈ ગયું! 🎉</h3>
-              <p>{type === 'village' ? 'આભાર! અમારી ટીમ ટૂંક સમયમાં તમને ફોન કરીને ગામના કેમ્પની તારીખ અને જગ્યા નક્કી કરશે.' : 'આભાર! અમારી ટીમ ટૂંક સમયમાં તમને ફોન કરશે.'}</p>
+              <h3>{content.form.successTitle}</h3>
+              <p>{type === 'village' ? content.form.successVillage : content.form.successHome}</p>
               <a className={s.btnWa} href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> WhatsApp પર પણ વિગત મોકલો</a>
             </>
           ) : (
@@ -156,7 +155,7 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
               <a className={s.btnWa} href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> WhatsApp પર મોકલો</a>
             </>
           )}
-          <a className={s.btnGhost} href={`tel:${ABHIYAN.phoneTel}`}><Phone size={17} aria-hidden="true" /> {ABHIYAN.phoneDisplay}</a>
+          <a className={s.btnGhost} href={tel}><Phone size={17} aria-hidden="true" /> {content.phone}</a>
           <button type="button" className={s.linkBtn} onClick={() => {setDone(null); startedAt.current = Date.now()}}>બીજું રજીસ્ટ્રેશન કરો</button>
         </div>
       </div>
@@ -169,8 +168,8 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
   return (
     <div className={s.formCard} id={id}>
       <div className={s.formHead}>
-        <h2>મફત કેમ્પ રજીસ્ટ્રેશન</h2>
-        <p>ફક્ત 1 મિનિટ • કોઈ ફી નહીં</p>
+        <h2>{content.form.title}</h2>
+        <p>{content.form.subtitle}</p>
       </div>
       <div className={s.toggle} role="group" aria-label="રજીસ્ટ્રેશનનો પ્રકાર">
         <button type="button" aria-pressed={type === 'village'} onClick={() => setType('village')}>
@@ -207,7 +206,7 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
           <span>જિલ્લો *</span>
           <select id={`${id}-district`} value={d.district} onChange={set('district')} {...aria('district')}>
             <option value="">પસંદ કરો</option>
-            {ABHIYAN_DISTRICTS.map(x => <option key={x.en} value={x.en}>{x.gu}</option>)}
+            {content.districts.map(x => <option key={x.en} value={x.en}>{x.gu}</option>)}
           </select>
           {err('district')}
         </label>
@@ -244,7 +243,7 @@ export default function RegistrationForm({initialType = 'village', kw, bill, id 
         <button className={s.btnPrimary} disabled={busy}>
           {busy ? <><Loader2 size={18} className={s.spin} aria-hidden="true" /> મોકલી રહ્યા છીએ…</> : '✅ રજીસ્ટર કરો'}
         </button>
-        <p className={s.orCall}>અથવા સીધો ફોન કરો: <a href={`tel:${ABHIYAN.phoneTel}`}>{ABHIYAN.phoneDisplay}</a></p>
+        <p className={s.orCall}>અથવા સીધો ફોન કરો: <a href={tel}>{content.phone}</a></p>
       </form>
     </div>
   )
