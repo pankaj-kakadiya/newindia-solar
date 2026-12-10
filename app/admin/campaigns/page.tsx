@@ -16,6 +16,7 @@ import WebRegistrationsTab from '../../../components/admin/campaign/WebRegistrat
 import LeadsTable from '../../../components/admin/campaign/LeadsTable'
 import CampDayMode from '../../../components/admin/campaign/CampDayMode'
 import CampsTab from '../../../components/admin/campaign/CampsTab'
+import TargetsTab from '../../../components/admin/campaign/TargetsTab'
 import {CAMP_STATUS,KIT,PRE_EVENT,nextCampCodes} from '../../../lib/campaign-camp-filters'
 import MyWork from '../../../components/admin/campaign/MyWork'
 import RegistrationQueue from '../../../components/admin/campaign/RegistrationQueue'
@@ -267,27 +268,14 @@ export default function SuryaGharCampaign(){
 
   {tab==='vendors'&&<VendorsTab vendors={vendors} leads={leads} can={can} reload={load} setErr={setErr} flash={flash} openLead={openLead} ready={vendorsReady}/>}
 
-  {tab==='team'&&<TeamTab leads={leads} flash={flash} setErr={setErr}/>}
+  {tab==='team'&&<TeamTab leads={leads} camps={camps} me={me} openWork={id=>go('leads',{owner:id})} reload={load} flash={flash} setErr={setErr}/>}
 
   {tab==='webpage'&&<AbhiyanContentEditor canEdit={can('edit')}/>}
   {tab==='web'&&<WebRegistrationsTab can={can} flash={flash} setErr={setErr} reloadLeads={load} me={me} staff={staff} seesAll={seesAll}/>}
 
   {tab==='camps'&&<CampsTab camps={camps} staff={staff} can={can} me={me} plannerReady={workspaceReady} stats={campStats} openCamp={c=>setCamp({...blankCamp(0),...c,attendance:c.attendance??''})} newCamp={()=>setCamp({...blankCamp(0),camp_code:nextCampCodes(camps,1)[0]})} openLeads={id=>go('leads',{camp:id})} reload={load} setErr={setErr} flash={flash}/>}
 
-  {tab==='targets'&&<section className="adminPanel campPanel"><h2><Target size={18}/>Campaign targets</h2><p className="muted">Actuals count automatically from leads and camps. Leave district empty for the whole campaign.</p>
-   <div className="adminTableWrap"><table className="adminTable campTargetTable"><thead><tr><th>Metric</th><th>Label</th><th>District</th><th className="num">Target</th><th>Due date</th><th className="num">Actual</th><th className="num">Progress</th><th></th></tr></thead><tbody>
-    {targets.map((t,i)=>{const p=targetProgress(t);const ro=!can('edit');return <tr key={t.id||`new-${i}`}>
-     <td><select aria-label="Metric" disabled={ro} value={t.metric_key} onChange={e=>editTarget(i,'metric_key',e.target.value)}>{CAMPAIGN_METRICS.map(m=><option key={m.key} value={m.key}>{m.label}</option>)}</select></td>
-     <td><input aria-label="Label" disabled={ro} value={t.label||''} onChange={e=>editTarget(i,'label',e.target.value)}/></td>
-     <td><select aria-label="District" disabled={ro} value={t.district||''} onChange={e=>editTarget(i,'district',e.target.value)}><option value="">All</option>{CAMPAIGN_DISTRICTS.map(d=><option key={d}>{d}</option>)}</select></td>
-     <td className="num"><input aria-label="Target" disabled={ro} type="number" min={1} value={t.target_value} onChange={e=>editTarget(i,'target_value',e.target.value)}/></td>
-     <td><input aria-label="Due date" disabled={ro} type="date" value={dateInput(t.due_date)} onChange={e=>editTarget(i,'due_date',e.target.value)}/></td>
-     <td className="num">{p.actual}</td><td className="num">{p.pct}%</td>
-     <td className="campRowActions">{!ro&&<button className="iconBtn" onClick={()=>saveTarget(t)} aria-label="Save target"><Save size={16}/></button>}{can('delete')&&<button className="iconBtn" onClick={()=>deleteTarget(t)} aria-label="Delete target"><Trash2 size={16}/></button>}</td>
-    </tr>})}
-   </tbody></table></div>
-   {can('edit')&&<button className="adminBtn ghost campAdd" onClick={()=>setTargets(x=>[...x,{metric_key:'registrations',label:'',target_value:50,due_date:'2026-12-31',district:'',sort_order:100+x.length}])}><Plus size={16}/>Add target</button>}
-  </section>}
+  {tab==='targets'&&<TargetsTab targets={targets} leads={leads} camps={camps} can={can} reload={load} setErr={setErr} flash={flash}/>}
 
   {tab==='places'&&(placesReady?<PlacesTab villages={villages} venues={venues} leads={leads} camps={camps} can={can} me={me} planCamp={pl=>setCamp({...blankCamp(0),camp_code:nextCampCodes(camps,1)[0],...pl})} reload={load} setErr={setErr} flash={flash}/>:<section className="adminPanel campPanel"><p className="muted">The village directory and saved venues need the second campaign database update (campaign_villages_venues). Apply it in Supabase, then refresh.</p></section>)}
 
