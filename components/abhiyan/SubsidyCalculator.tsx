@@ -53,6 +53,7 @@ export default function SubsidyCalculator({content}: {content: AbhiyanContent}) 
   const [category, setCategory] = useState<HouseholdCategory>('general')
   const [rate, setRate] = useState(String(cfg.ratePerUnit))
   const [showForm, setShowForm] = useState(false)
+  const [chosenKw, setChosenKw] = useState<number | null>(null)
 
   useEffect(() => {
     captureUtm()
@@ -63,6 +64,10 @@ export default function SubsidyCalculator({content}: {content: AbhiyanContent}) 
 
   const result = useMemo(() => calculateSolar({mode, value: Number(value), category, ratePerUnit: Number(rate), unitsPerKwPerDay: cfg.unitsPerKwPerDay}), [mode, value, category, rate, cfg.unitsPerKwPerDay])
   const r = result?.recommended
+  function openForm(kw: number) {
+    setChosenKw(kw); setShowForm(true)
+    requestAnimationFrame(() => document.getElementById('calc-register')?.scrollIntoView({behavior: 'smooth', block: 'start'}))
+  }
   const billValue = mode === 'bill' ? Number(value) || undefined : result ? Math.round(result.monthlyUnits * (Number(rate) || cfg.ratePerUnit)) : undefined
 
   return (
@@ -127,11 +132,14 @@ export default function SubsidyCalculator({content}: {content: AbhiyanContent}) 
                       </>
                     )}
                     <div className={s.calcCta}>
-                      <button type="button" className={s.btnPrimary} onClick={() => {setShowForm(true); requestAnimationFrame(() => document.getElementById('calc-register')?.scrollIntoView({behavior: 'smooth', block: 'start'}))}}>
-                        આ સિસ્ટમ માટે રજીસ્ટર કરો <ArrowRight size={18} aria-hidden="true" />
+                      <button type="button" className={s.btnPrimary} onClick={() => openForm(r.kw)}>
+                        {r.kw} kW માટે રજીસ્ટર કરો <ArrowRight size={18} aria-hidden="true" />
                       </button>
-                      <Link href="/saurashtra-solar-abhiyan" className={s.btnGhost}>અભિયાનની પૂરી માહિતી</Link>
+                      {result.stateOffer
+                        ? <button type="button" className={s.btnGhost} onClick={() => openForm(result.stateOffer!.kw)}>2.18 kW ({inr(result.stateOffer.householdPays)}) માટે રજીસ્ટર કરો</button>
+                        : <Link href="/saurashtra-solar-abhiyan" className={s.btnGhost}>અભિયાનની પૂરી માહિતી</Link>}
                     </div>
+                    <p className={s.hint}>3, 4, 5 kW કે તેથી મોટી સિસ્ટમ જોઈએ છે? ફોર્મમાં સિસ્ટમ બદલી શકો છો.</p>
                     <p className={s.disclaimer}>{cfg.disclaimer}</p>
                   </>
                 )}
@@ -139,7 +147,7 @@ export default function SubsidyCalculator({content}: {content: AbhiyanContent}) 
             </div>
             {showForm && r && (
               <div className={s.calcForm}>
-                <RegistrationForm id="calc-register" initialType="home" kw={r.kw} bill={billValue} content={content} />
+                <RegistrationForm id="calc-register" initialType="home" kw={chosenKw ?? r.kw} bill={billValue} content={content} />
               </div>
             )}
           </div>
