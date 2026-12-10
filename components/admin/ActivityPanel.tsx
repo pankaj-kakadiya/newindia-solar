@@ -4,6 +4,7 @@ import {useEffect,useMemo,useState} from 'react'
 import {Activity,Download,LogOut,MonitorSmartphone,RefreshCw,Save,Search,ShieldCheck,Timer} from 'lucide-react'
 import {supabase} from '../../lib/supabase'
 import {activitySummary,deviceLabel,EVENT_LABELS,sessionState} from '../../lib/adminActivity'
+import {adminAccessRpc} from '../../lib/admin-access-cache'
 
 type Member={user_id:string;email:string|null;full_name:string|null;role:string;admin_role:string;staff_status:string}
 const fmt=(v?:string|null)=>v?new Date(v).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—'
@@ -14,7 +15,7 @@ const daysAgo=(n:number)=>new Date(Date.now()+5.5*3600_000-n*864e5).toISOString(
 
 export default function ActivityPanel({team,modules,onMessage}:{team:Member[];modules:{module_key:string;label:string}[];onMessage:(m:string)=>void}){
  const [isOwner,setIsOwner]=useState(false)
- useEffect(()=>{supabase.rpc('get_my_admin_access').then(({data})=>setIsOwner((data as any)?.role==='admin'))},[])
+ useEffect(()=>{adminAccessRpc().then(({data})=>setIsOwner((data as any)?.role==='admin'))},[])
  const [settings,setSettings]=useState<any>(null),[draft,setDraft]=useState<any>(null),[sessions,setSessions]=useState<any[]>([]),[events,setEvents]=useState<any[]>([])
  const [from,setFrom]=useState(daysAgo(6)),[to,setTo]=useState(today()),[person,setPerson]=useState('all'),[event,setEvent]=useState('all'),[module,setModule]=useState('all'),[q,setQ]=useState('')
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[me,setMe]=useState('')

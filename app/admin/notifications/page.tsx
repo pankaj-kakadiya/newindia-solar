@@ -5,6 +5,7 @@ import {useEffect,useMemo,useState} from 'react'
 import {AlertTriangle,BellRing,CheckCircle2,Clock3,ExternalLink,ListTodo,RefreshCw,Search,UserPlus,XCircle} from 'lucide-react'
 import {supabase} from '../../../lib/supabase'
 import type {AdminAccess} from '../../../lib/adminAccess'
+import {adminAccessRpc} from '../../../lib/admin-access-cache'
 
 type Alert={id:string;notification_type:string;module_key:string;severity:'info'|'warning'|'critical'|'success';title:string;message:string|null;href:string|null;due_at:string|null;first_detected_at:string;last_detected_at:string;is_read:boolean;is_dismissed:boolean}
 type Task={id:string;title:string;description:string|null;module_key:string;priority:'low'|'normal'|'high'|'urgent';status:'open'|'in_progress'|'done'|'cancelled';assigned_to:string;created_by:string|null;due_at:string|null;href:string|null;created_at:string;updated_at:string}
@@ -21,7 +22,7 @@ export default function NotificationsPage(){
 
  async function load(){
   setLoading(true);setMessage('')
-  const {data:a}=await supabase.rpc('get_my_admin_access');const myAccess=(a||null) as AdminAccess|null;setAccess(myAccess)
+  const {data:a}=await adminAccessRpc();const myAccess=(a||null) as AdminAccess|null;setAccess(myAccess)
   await supabase.rpc('refresh_workflow_notifications')
   const [feedRes,taskRes]=await Promise.all([supabase.rpc('workflow_notification_feed',{p_limit:150}),supabase.from('workflow_tasks').select('*').order('created_at',{ascending:false}).limit(150)])
   let teamRows:Team[]=[]

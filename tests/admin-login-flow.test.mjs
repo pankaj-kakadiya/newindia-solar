@@ -103,15 +103,18 @@ test('the admin guard lets the login page own authentication and blocks protecte
   const effects=[],calls=[],values=[]
   const child={type:'admin-shell'}
   const modules={
-   react:{useState:initial=>[initial,value=>values.push(value)],useEffect:fn=>effects.push(fn)},
+   react:{useState:initial=>[initial,value=>values.push(value)],useEffect:fn=>effects.push(fn),useRef:initial=>({current:initial}),useCallback:fn=>fn,useMemo:fn=>fn()},
    'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
    'next/navigation':{usePathname:()=>path,useRouter:()=>({replace:target=>calls.push(target)})},
-   '../../lib/supabase':{supabase:{auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getUser:async()=>{calls.push('getUser');return {data:{user:{id:'staff'}}}},mfa:{listFactors:async()=>({data:{all:[factor]}}),getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1',nextLevel:'aal2'}})}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'staff',staff_status:'active'}})})})})}},
+   '../../lib/supabase':{supabase:{auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getUser:async()=>{calls.push('getUser');return {data:{user:{id:'staff'}}}},getSession:async()=>({data:{session:null}}),mfa:{listFactors:async()=>({data:{all:[factor]}}),getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1',nextLevel:'aal2'}})}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'staff',staff_status:'active'}})})})})}},
    '../../lib/adminAccess':{moduleForAdminPath:()=>null,canAdmin:()=>true},
-   '../../lib/mfa':{adminSecurityRedirect,readMfaState}
+   '../../lib/mfa':{adminSecurityRedirect,readMfaState},
+   '../../lib/admin-access-cache':{adminAccessRpc:async()=>({data:{role:'staff',permissions:{}},error:null}),clearAdminAccessCache(){},primeAdminAccess(){}},
+   './AdminSessionWatch':{default:()=>null}
   }
   const mod={exports:{}}
-  vm.runInNewContext(code,{module:mod,exports:mod.exports,require:name=>modules[name]})
+  const listeners={addEventListener(){},removeEventListener(){}}
+  vm.runInNewContext(code,{module:mod,exports:mod.exports,require:name=>modules[name],document:{...listeners,visibilityState:'visible'},window:{...listeners,setInterval:()=>0,clearInterval(){},setTimeout:()=>0,sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}}},Date})
   const tree=mod.exports.default({children:child})
   for(const effect of effects)effect()
   await new Promise(resolve=>setImmediate(resolve))

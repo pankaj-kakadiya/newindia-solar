@@ -7,6 +7,7 @@ import Toasts from '../../../components/admin/campaign/Toasts'
 import {canAdmin} from '../../../lib/adminAccess'
 import {STATE_SCHEME,SOLAR_SITES,campPriority,districtInsights,sinceScheme,estimateDailyKwh,estimateOutputMw,parsePortalTable,type PmsgRow} from '../../../lib/solar-market'
 import {reachedStage} from '../../../lib/surya-ghar-campaign'
+import {adminAccessRpc} from '../../../lib/admin-access-cache'
 
 type Tab='pmsg'|'energy'
 const CAMPAIGN=['Gir Somnath','Amreli','Bhavnagar']
@@ -35,7 +36,7 @@ export default function SolarMarketData(){
 
  async function load(){
   setLoading(true);setErr('')
-  const [p,l,a]=await Promise.all([fetchAll('pmsg_stats','snapshot_date,level,state,name,applications,installations,households,capacity_mw,subsidy_lakh'),fetchAll('campaign_leads','district,stage,portal_registered'),supabase.rpc('get_my_admin_access')])
+  const [p,l,a]=await Promise.all([fetchAll('pmsg_stats','snapshot_date,level,state,name,applications,installations,households,capacity_mw,subsidy_lakh'),fetchAll('campaign_leads','district,stage,portal_registered'),adminAccessRpc()])
   if(p.error)setErr(/does not exist|schema cache/i.test(p.error.message)?'The solar data tables are not set up yet. Run the solar_market_dashboards database update in Supabase, then refresh.':p.error.message)
   const data=(p.data||[]).map((r:any)=>({...r,applications:Number(r.applications),installations:Number(r.installations),households:Number(r.households),capacity_mw:Number(r.capacity_mw),subsidy_lakh:Number(r.subsidy_lakh)}))
   setRows(data);setLeads(l.data||[]);setAccess(a.data||null)
