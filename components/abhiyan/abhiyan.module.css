@@ -292,3 +292,8 @@
 @media(prefers-reduced-motion:reduce){.modal,.modalBackdrop{animation:none}}
 .sheetSearch input:focus,.sheetSearch input:focus-visible{outline:none!important;box-shadow:none!important;border:0!important}
 .sheetSearch:focus-within{box-shadow:0 0 0 3px rgba(250,117,13,.18)}
+
+.sizeBox{display:grid;gap:8px}
+.sizeNote{margin:0;background:#fff4ea;border-radius:10px;padding:9px 12px;font-size:14px;color:#7a3a00;line-height:1.5}
+.hintSmall{margin:0;font-size:12.5px;color:var(--muted)}
+.calcCtaAlt{display:block;width:100%}
