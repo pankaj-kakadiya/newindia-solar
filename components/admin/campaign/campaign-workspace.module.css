@@ -130,3 +130,9 @@
 .warnText{color:#b45309;font-weight:700}
 .targetBar{height:14px;background:#f0f3f6;border-radius:7px;overflow:hidden;margin:8px 0 4px}
 .targetBar i{display:block;height:100%;background:linear-gradient(90deg,#409901,#036602)}
+/* village camps */
+.kpis button[aria-pressed="true"]{border-color:#1762a5;box-shadow:0 0 0 2px rgba(23,98,165,.18)}
+.prep{width:84px;height:7px;border-radius:99px;background:#eef1f4;overflow:hidden}
+.prep span{display:block;height:100%;background:#e8710a;border-radius:99px}
+.prep .prepDone{background:#2f8a3a}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpis button{padding:10px 12px}.kpis b{font-size:22px}.kpis span{font-size:12px}}
