@@ -24,7 +24,10 @@ const SIZE_LABEL={standard:'Up to 2.18 kW',big:'3 kW+',unknown:'Size unknown'} a
 type Can=(a:'create'|'edit'|'delete'|'export')=>boolean
 
 /** Registrations from newindiasolar.com/saurashtra-solar-abhiyan and the subsidy calculator (Meta / Google ads, WhatsApp shares). */
-export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:Can;flash:(m:string)=>void;setErr:(m:string)=>void;reloadLeads:()=>void}){
+type Staff={id:string;full_name:string|null;company_name?:string|null;admin_role?:string|null}
+export default function WebRegistrationsTab({can,flash,setErr,reloadLeads,me=null,staff=[],seesAll=true}:{can:Can;flash:(m:string)=>void;setErr:(m:string)=>void;reloadLeads:()=>void;me?:string|null;staff?:Staff[];seesAll?:boolean}){
+ const team=staff.filter(x=>x.admin_role!=='registration_partner')
+ const who=(id?:string|null)=>id?(staff.find(x=>x.id===id)?.full_name||staff.find(x=>x.id===id)?.company_name||'Staff'):''
  const [rows,setRows]=useState<WebRegistration[]>([]),[loading,setLoading]=useState(true),[ready,setReady]=useState(true),[busy,setBusy]=useState('')
  const [f,setF]=useState<RegFilters>(DEFAULT_REG_FILTERS),[showFilters,setShowFilters]=useState(false)
  const [selected,setSelected]=useState<Set<string>>(new Set()),[viewId,setViewId]=useState<string|null>(null)
@@ -43,7 +46,7 @@ export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:
  }
  useEffect(()=>{load()},[])
 
- const shown=useMemo(()=>filterRegistrations(rows,f),[rows,f])
+ const shown=useMemo(()=>filterRegistrations(rows,f,new Date(),me),[rows,f,me])
  const options=useMemo(()=>({
   districts:countBy(rows,r=>r.district),
   talukas:countBy(rows.filter(r=>f.district==='all'||r.district===f.district),r=>r.taluka),
@@ -86,6 +89,19 @@ export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:
    setRows(prev=>prev.map(x=>ids.includes(x.id)?{...x,status,contacted_at:x.contacted_at||now}:x))
   }else patchRows(ids,{status})
   setBusy('');flash(`${done} registration${done===1?'':'s'} marked “${statusLabel(status)}”.`)
+ }
+
+ async function assign(ids:string[],to:string|null){
+  if(!ids.length)return
+  setBusy(ids.length===1?ids[0]:'bulk')
+  let done=0
+  for(const part of chunk(ids,200)){
+   const {data,error}=await supabase.from('campaign_web_registrations').update({assigned_to:to}).in('id',part).select('id')
+   if(error){setBusy('');setErr(error.message);return}
+   done+=data?.length||0
+  }
+  setBusy('');patchRows(ids,{assigned_to:to})
+  flash(`${done} registration${done===1?'':'s'} ${to?`assigned to ${to===me?'you':who(to)}`:'put back in the queue'}.`)
  }
 
  async function remove(ids:string[]){
@@ -184,6 +200,7 @@ export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:
     <label>Ad campaign<select value={f.campaign} onChange={e=>set('campaign',e.target.value)}><option value="all">All campaigns</option><option value="__none">No campaign (direct / organic)</option>{options.campaigns.map(([d,n])=><option key={d} value={d}>{d} ({n})</option>)}</select></label>
     <label>Household lead<select value={f.lead} onChange={e=>set('lead',e.target.value as RegFilters['lead'])}><option value="all">All</option><option value="not_converted">Not created yet</option><option value="converted">Created</option></select></label>
     <label>Village<select value={f.village} onChange={e=>set('village',e.target.value as RegFilters['village'])}><option value="all">All</option><option value="listed">From the village list</option><option value="typed">Typed by the person</option></select></label>
+    <label>Assigned to<select value={f.assigned} onChange={e=>set('assigned',e.target.value)}><option value="all">Anyone / queue</option><option value="me">Me</option><option value="none">Nobody (queue)</option>{seesAll&&team.map(x=><option key={x.id} value={x.id}>{x.full_name||x.company_name||'Staff'}</option>)}</select></label>
     <button className="adminBtn ghost" onClick={()=>setF({...DEFAULT_REG_FILTERS,q:f.q,sort:f.sort})} disabled={!filterCount}><X size={15}/>Clear filters</button>
    </>}
   </div>}
@@ -192,6 +209,8 @@ export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:
    <b>{selected.size} selected</b>
    <button className="adminBtn ghost" onClick={()=>setSelected(new Set())}><X size={14}/>Clear</button>
    {can('edit')&&<select value="" disabled={busy==='bulk'} onChange={e=>void bulkStatus(e.target.value)} aria-label="Set status for selected"><option value="">Set status…</option>{STATUSES.filter(([k])=>k!=='converted').map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>}
+   {can('edit')&&me&&<button className="adminBtn ghost" disabled={busy==='bulk'} onClick={()=>assign([...selected],me)}>Assign to me</button>}
+   {can('edit')&&seesAll&&team.length>0&&<select value="" disabled={busy==='bulk'} onChange={e=>{const v=e.target.value;if(v)void assign([...selected],v==='none'?null:v)}} aria-label="Assign selected"><option value="">Assign to…</option>{team.map(x=><option key={x.id} value={x.id}>{x.full_name||x.company_name||'Staff'}</option>)}<option value="none">— Back to queue</option></select>}
    {can('create')&&<button className="adminBtn ghost" disabled={busy==='bulk'} onClick={bulkLeads}><UserPlus size={14}/>Create leads</button>}
    {can('export')&&<button className="adminBtn ghost" onClick={()=>exportXlsx(selectedRows)}><Download size={14}/>Export selected</button>}
    <button className="adminBtn ghost" onClick={()=>copy(selectedRows.map(r=>r.mobile).join('\n'))}><Copy size={14}/>Copy numbers</button>
@@ -209,7 +228,7 @@ export default function WebRegistrationsTab({can,flash,setErr,reloadLeads}:{can:
     <td>{r.village_gu?`${r.village_gu} (${r.village})`:r.village}{r.village_custom&&<span className="statusPill status-pending" title="Typed by the person, not in the LGD list"> typed</span>}<span className="tableSub">{[r.taluka,r.district].filter(Boolean).join(', ')}</span></td>
     <td>{r.reg_type==='village'?<>{r.role?roleLabel(r.role):'—'}<span className="tableSub">{r.homes_estimate?`${r.homes_estimate} homes interested`:'Homes: not given'}</span></>:<>{r.bill_band||(r.monthly_bill?`₹${Number(r.monthly_bill).toLocaleString('en-IN')} bill`:'Bill: not given')}<span className="tableSub">{(r.category||'general').toUpperCase()}{r.system_kw?` · ${r.system_kw} kW`:''}</span></>}{size==='big'&&<span className={s.bigTag}><Zap size={11}/>3 kW+</span>}</td>
     <td><Globe2 size={12}/> {r.source}<span className="tableSub">{r.utm?.utm_campaign||r.page||''}</span></td>
-    <td>{can('edit')?<select className="inlineSelect" value={r.status} disabled={busy===r.id} onChange={e=>setStatus(r,e.target.value)} aria-label={`Status of ${r.full_name}`}>{STATUSES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>:<span className={`statusPill ${pill[r.status]||''}`}>{statusLabel(r.status)}</span>}{r.lead_id&&<span className="tableSub">Lead created</span>}</td>
+    <td>{can('edit')?<select className="inlineSelect" value={r.status} disabled={busy===r.id} onChange={e=>setStatus(r,e.target.value)} aria-label={`Status of ${r.full_name}`}>{STATUSES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>:<span className={`statusPill ${pill[r.status]||''}`}>{statusLabel(r.status)}</span>}{r.lead_id&&<span className="tableSub">Lead created</span>}{r.assigned_to?<span className="tableSub">{r.assigned_to===me?'Yours':who(r.assigned_to)}</span>:can('edit')&&me?<button className={s.takeBtn} disabled={busy===r.id} onClick={()=>assign([r.id],me)}>Take</button>:<span className="tableSub">In queue</span>}</td>
     <td className="campRowActions">
      <button className="iconBtn" title="Quick view" onClick={()=>setViewId(r.id)}><Eye size={15}/></button>
      <a className="iconBtn" href={`tel:+91${r.mobile}`} title="Call" onClick={()=>r.status==='new'&&can('edit')&&setStatus(r,'contacted')}><Phone size={15}/></a>

@@ -23,6 +23,7 @@ export type WebRegistration = {
   page?: string | null
   status: string
   lead_id?: string | null
+  assigned_to?: string | null
   notes?: string | null
   contacted_at?: string | null
   created_at: string
@@ -41,6 +42,7 @@ export type RegFilters = {
   size: 'all' | 'standard' | 'big' | 'unknown'
   lead: 'all' | 'converted' | 'not_converted'
   village: 'all' | 'listed' | 'typed'
+  assigned: string // 'all' | 'me' | 'none' | user id
   date: 'all' | 'today' | '7d' | '30d' | 'custom'
   from: string // yyyy-mm-dd, used when date = custom
   to: string
@@ -49,7 +51,7 @@ export type RegFilters = {
 
 export const DEFAULT_REG_FILTERS: RegFilters = {
   q: '', type: 'all', status: 'open', district: 'all', taluka: 'all', source: 'all', campaign: 'all',
-  category: 'all', size: 'all', lead: 'all', village: 'all', date: 'all', from: '', to: '', sort: 'newest',
+  category: 'all', size: 'all', lead: 'all', village: 'all', assigned: 'all', date: 'all', from: '', to: '', sort: 'newest',
 }
 
 export const OPEN_STATUSES = ['new', 'contacted', 'camp_planned']
@@ -79,7 +81,7 @@ function inDateRange(createdAt: string, f: RegFilters, now: Date) {
   return t >= from && t < to
 }
 
-export function filterRegistrations(rows: WebRegistration[], f: RegFilters, now = new Date()): WebRegistration[] {
+export function filterRegistrations(rows: WebRegistration[], f: RegFilters, now = new Date(), me: string | null = null): WebRegistration[] {
   const text = f.q.trim().toLowerCase()
   const digits = text.replace(/\D/g, '')
   const out = rows.filter(r => {
@@ -96,6 +98,7 @@ export function filterRegistrations(rows: WebRegistration[], f: RegFilters, now 
     if (f.lead === 'not_converted' && r.lead_id) return false
     if (f.village === 'typed' && !r.village_custom) return false
     if (f.village === 'listed' && r.village_custom) return false
+    if (f.assigned === 'me' ? r.assigned_to !== me : f.assigned === 'none' ? !!r.assigned_to : f.assigned !== 'all' && r.assigned_to !== f.assigned) return false
     if (!inDateRange(r.created_at, f, now)) return false
     if (text) {
       const hay = [r.full_name, r.village, r.village_gu, r.taluka, r.district, r.notes, campaign].map(v => String(v || '').toLowerCase())
