@@ -2,7 +2,7 @@
 
 import {useEffect,useMemo,useState} from 'react'
 import * as XLSX from 'xlsx'
-import {ArrowRight,CheckSquare,Copy,Download,FileCheck2,FileWarning,Filter,MessageCircle,Phone,Plus,Search,Square,Trash2,Upload,X,Zap} from 'lucide-react'
+import {ArrowRight,CheckSquare,Copy,Download,FileArchive,FileCheck2,FileWarning,Filter,MessageCircle,Phone,Plus,Search,Square,Trash2,Upload,X,Zap} from 'lucide-react'
 import {supabase} from '../../../lib/supabase'
 import {CAMPAIGN_STAGES,calcSuryaGharSubsidy,stageLabel} from '../../../lib/surya-ghar-campaign'
 import {INSTALL_STEPS} from '../../../lib/installation-process'
@@ -10,6 +10,7 @@ import {docSummary,docLabel} from '../../../lib/campaign-documents'
 import {activeLeadFilters,currentStep,DEFAULT_LEAD_FILTERS,filterLeads,followState,leadSize,type LeadFilters,type LeadRow} from '../../../lib/campaign-lead-filters'
 import {chunk} from '../../../lib/web-registration-filters'
 import {ProcessChip} from './ProcessSteps'
+import {bulkStepDone,downloadDocsZip} from './bulk-actions'
 import s from './campaign-workspace.module.css'
 
 type Can=(a:'create'|'edit'|'delete'|'export')=>boolean
@@ -27,7 +28,7 @@ type Props={leads:LeadRow[];camps:any[];staff:Staff[];docs:Map<string,DocRow[]>;
 export default function LeadsTable(p:Props){
  const {leads,camps,staff,docs,can,seesAll,isPartner,me}=p
  const [f,setF]=useState<LeadFilters>({...DEFAULT_LEAD_FILTERS,...(p.preset||{})}),[more,setMore]=useState(false)
- const [sel,setSel]=useState<Set<string>>(new Set()),[busy,setBusy]=useState(false)
+ const [sel,setSel]=useState<Set<string>>(new Set()),[busy,setBusy]=useState(false),[zip,setZip]=useState('')
  useEffect(()=>{if(p.preset)setF({...DEFAULT_LEAD_FILTERS,...p.preset})},[p.preset])
  const set=<K extends keyof LeadFilters>(k:K,v:LeadFilters[K])=>setF(x=>({...x,[k]:v,...(k==='district'?{taluka:'all'}:{})}))
  const staffName=(id?:string|null)=>id?(staff.find(x=>x.id===id)?.full_name||staff.find(x=>x.id===id)?.company_name||'Staff'):''
@@ -69,6 +70,19 @@ export default function LeadsTable(p:Props){
   const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'Households');XLSX.writeFile(book,`surya-ghar-households-${new Date().toISOString().slice(0,10)}.xlsx`)
   void Promise.resolve(supabase.rpc('log_admin_activity',{p_event:'export',p_module:'campaigns',p_path:'/admin/campaigns',p_description:`Exported ${rows.length} households`})).catch(()=>{})
  }
+ async function stepAll(key:string){
+  const step=INSTALL_STEPS.find(x=>x.key===key);if(!step||!selRows.length)return
+  const date=prompt(`Mark step ${step.n} "${step.title}" done for ${selRows.length} household${selRows.length===1?'':'s'}.\nDate (YYYY-MM-DD):`,new Date(Date.now()+5.5*3600_000).toISOString().slice(0,10))
+  if(!date)return
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){p.setErr('Write the date as YYYY-MM-DD.');return}
+  setBusy(true);const r=await bulkStepDone(selRows,key,date,me);setBusy(false);await p.reload()
+  if(r.failed.length)p.setErr(`${r.ok} updated, ${r.failed.length} not allowed: ${r.failed.slice(0,3).join('; ')}`);else p.flash(`Step ${step.n} done for ${r.ok} household${r.ok===1?'':'s'}.`)
+ }
+ async function zipSelected(){
+  setBusy(true);setZip('0')
+  try{const r=await downloadDocsZip(selRows,me,(d,t)=>setZip(`${d}/${t}`));p.flash(`ZIP ready: ${r.files} files from ${r.households} households.`)}
+  catch(e:any){p.setErr(e.message)}finally{setBusy(false);setZip('')}
+ }
  async function copy(t:string){try{await navigator.clipboard.writeText(t);p.flash('Copied.')}catch{p.setErr('Could not copy.')}}
 
  return <>
@@ -108,6 +122,8 @@ export default function LeadsTable(p:Props){
    {can('edit')&&!isPartner&&partners.length>0&&<select value="" disabled={busy} onChange={e=>{const v=e.target.value;if(!v)return;const id=v==='none'?null:v;bulk({partner_user_id:id},id?`handed to ${staffName(id)}`:'taken back from partner',id?`Handed over to ${staffName(id)} for portal registration`:'Taken back from registration partner')}} aria-label="Hand over to partner"><option value="">Hand to partner…</option>{partners.map(x=><option key={x.id} value={x.id}>{x.full_name||x.company_name}</option>)}<option value="none">— Take back</option></select>}
    {can('edit')&&!isPartner&&<select value="" disabled={busy} onChange={e=>{const v=e.target.value;if(!v)return;bulk({camp_id:v==='none'?null:v},v==='none'?'camp removed':`camp → ${campById[v]?.camp_code}`)}} aria-label="Move to camp"><option value="">Move to camp…</option>{camps.map(c=><option key={c.id} value={c.id}>{c.camp_code} · {c.village}</option>)}<option value="none">— No camp</option></select>}
    {can('edit')&&<label className={s.bulkDate}>Follow-up<input type="date" disabled={busy} onChange={e=>e.target.value&&bulk({next_follow_up_at:`${e.target.value}T10:00:00+05:30`},`follow-up ${e.target.value}`)}/></label>}
+   {can('edit')&&p.processReady&&<select value="" disabled={busy} onChange={e=>e.target.value&&stepAll(e.target.value)} aria-label="Mark step done"><option value="">Mark step done…</option>{INSTALL_STEPS.map(x=><option key={x.key} value={x.key}>Step {x.n}: {x.title}</option>)}</select>}
+   <button className="adminBtn ghost" disabled={busy} onClick={zipSelected}><FileArchive size={14}/>{zip?`ZIP ${zip}…`:'Documents ZIP'}</button>
    {can('export')&&<button className="adminBtn ghost" onClick={()=>exportRows(selRows)}><Download size={14}/>Export</button>}
    <button className="adminBtn ghost" onClick={()=>copy(selRows.map(l=>l.mobile).filter(Boolean).join('\n'))}><Copy size={14}/>Copy numbers</button>
    {can('delete')&&seesAll&&<button className={`adminBtn ${s.danger}`} disabled={busy} onClick={bulkDelete}><Trash2 size={14}/>Delete</button>}
