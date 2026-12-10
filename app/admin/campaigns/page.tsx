@@ -2,7 +2,7 @@
 
 import {ChangeEvent,useEffect,useMemo,useState} from 'react'
 import * as XLSX from 'xlsx'
-import {ArrowRight,Building2,Globe2,Calculator,CalendarClock,Check,ClipboardList,Download,FileText,Landmark,LayoutDashboard,MapPin,MessageCircle,Phone,Plus,RefreshCw,Save,Search,Tent,Target,Trash2,Upload,Users,X} from 'lucide-react'
+import {UserCheck,ArrowRight,Building2,Globe2,Calculator,CalendarClock,Check,ClipboardList,Download,FileText,Landmark,LayoutDashboard,MapPin,MessageCircle,Phone,Plus,RefreshCw,Save,Search,Tent,Target,Trash2,Upload,Users,X} from 'lucide-react'
 import {supabase} from '../../../lib/supabase'
 import Toasts from '../../../components/admin/campaign/Toasts'
 import {canAdmin} from '../../../lib/adminAccess'
@@ -11,6 +11,12 @@ import PlacesTab from '../../../components/admin/campaign/PlacesTab'
 import VendorsTab from '../../../components/admin/campaign/VendorsTab'
 import TeamTab from '../../../components/admin/campaign/TeamTab'
 import WebRegistrationsTab from '../../../components/admin/campaign/WebRegistrationsTab'
+import LeadsTable from '../../../components/admin/campaign/LeadsTable'
+import CampDayMode from '../../../components/admin/campaign/CampDayMode'
+import MyWork from '../../../components/admin/campaign/MyWork'
+import LeadDocuments from '../../../components/admin/campaign/LeadDocuments'
+import {docsByLead} from '../../../lib/campaign-documents'
+import type {LeadFilters} from '../../../lib/campaign-lead-filters'
 import AbhiyanContentEditor from '../../../components/admin/AbhiyanContentEditor'
 import {installsIn,vendorStatusLabel} from '../../../lib/campaign-vendors'
 import {LeadProcessPanel,ProcessChip,ProcessTab} from '../../../components/admin/campaign/ProcessSteps'
@@ -19,7 +25,7 @@ import {findVillage,type VillageRow} from '../../../lib/gujarat-places'
 import {CAMPAIGN_DISTRICTS,CAMPAIGN_METRICS,CAMPAIGN_STAGES,SURYA_GHAR_RULES,calcSuryaGharSubsidy,leadsFromSheetRows,metricActual,normalizeMobile,reachedStage,stageLabel,whatsappLink} from '../../../lib/surya-ghar-campaign'
 import {adminAccessRpc} from '../../../lib/admin-access-cache'
 
-type Tab='overview'|'web'|'webpage'|'leads'|'process'|'vendors'|'team'|'camps'|'places'|'targets'|'calculator'
+type Tab='mywork'|'campday'|'overview'|'web'|'webpage'|'leads'|'process'|'vendors'|'team'|'camps'|'places'|'targets'|'calculator'
 const money=(n:any)=>`₹${Math.round(Number(n||0)).toLocaleString('en-IN')}`
 const day=(v:any)=>v?new Date(v).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—'
 const dateInput=(v:any)=>v?String(v).slice(0,10):''
@@ -44,6 +50,12 @@ export default function SuryaGharCampaign(){
  const [villages,setVillages]=useState<VillageRow[]>([]),[venues,setVenues]=useState<any[]>([]),[placesReady,setPlacesReady]=useState(true),[processReady,setProcessReady]=useState(true),[vendors,setVendors]=useState<any[]>([]),[vendorsReady,setVendorsReady]=useState(true)
  const [calcKw,setCalcKw]=useState('2.18'),[calcCat,setCalcCat]=useState<'general'|'sc'|'st'>('general')
  const can=(a:'create'|'edit'|'delete'|'export')=>canAdmin(access,'campaigns',a)
+ // Mirrors public.campaign_sees_all(): admins and anyone with Approve / Delete / Export see every household.
+ const seesAll=access?.role==='admin'||canAdmin(access,'campaigns','approve')||canAdmin(access,'campaigns','delete')||canAdmin(access,'campaigns','export')
+ const isPartner=access?.admin_role==='registration_partner'&&access?.role!=='admin'
+ const [docRows,setDocRows]=useState<{lead_id:string;doc_type:string;status:string|null}[]>([]),[workspaceReady,setWorkspaceReady]=useState(true),[me,setMe]=useState<string|null>(null),[preset,setPreset]=useState<Partial<LeadFilters>|null>(null),[tabChosen,setTabChosen]=useState(false)
+ const docs=useMemo(()=>docsByLead(docRows),[docRows])
+ const go=(t:string,pre?:Partial<LeadFilters>)=>{setTab(t as Tab);setTabChosen(true);if(pre)setPreset({...pre})}
 
  async function load(){
   setLoading(true);setErr('')
@@ -51,19 +63,26 @@ export default function SuryaGharCampaign(){
    fetchAll('campaign_leads','created_at',false),
    supabase.from('campaign_camps').select('*').order('camp_date',{ascending:false,nullsFirst:false}).limit(500),
    supabase.from('campaign_targets').select('*').order('sort_order').order('created_at'),
-   supabase.from('profiles').select('id,full_name,company_name,role').in('role',['admin','staff']).order('full_name'),
+   supabase.from('profiles').select('id,full_name,company_name,role,admin_role').in('role',['admin','staff']).order('full_name'),
    adminAccessRpc(),
    fetchAll('geo_villages','name_en'),
    fetchAll('campaign_venues','name'),
    supabase.from('campaign_leads').select('process').limit(1),
    fetchAll('campaign_vendors','name'),
   ])
+  // Documents summary for the table (type + status only; files are fetched when opened).
+  const dr:any[]=[];let docsErr:any=null
+  for(let from=0;from<100000;from+=1000){const {data,error}=await supabase.from('campaign_lead_documents').select('lead_id,doc_type,status').range(from,from+999);if(error){docsErr=error;break}dr.push(...(data||[]));if(!data||data.length<1000)break}
+  setWorkspaceReady(!docsErr);setDocRows(docsErr?[]:dr)
+  const {data:{session}}=await supabase.auth.getSession();setMe(session?.user?.id||null)
   const first=l.error||c.error||t.error
   if(first)setErr(/does not exist|schema cache/i.test(first.message)?'Campaign tables are not set up yet. Apply the Surya Ghar campaign database migration, then refresh.':first.message)
   setPlacesReady(!gv.error&&!ve.error);setProcessReady(!pr.error);setVendorsReady(!vd.error);setVendors(vd.data||[]);setVillages(gv.data||[]);setVenues(ve.data||[])
   setLeads(l.data||[]);setCamps(c.data||[]);setTargets(t.data||[]);setStaff(s.data||[]);setAccess(a.data||null);setLoading(false)
  }
  useEffect(()=>{load()},[])
+ // Staff land on their own work; managers on the overview.
+ useEffect(()=>{if(!loading&&access&&!tabChosen&&!seesAll){setTab('mywork')}},[loading,access,seesAll,tabChosen])
 
  const now=Date.now()
  const isDue=(l:any)=>openStage(l.stage)&&l.next_follow_up_at&&new Date(l.next_follow_up_at).getTime()<now
@@ -95,7 +114,7 @@ export default function SuryaGharCampaign(){
   if(!lead.full_name.trim()){setErr('Household name is required.');return}
   if(lead.mobile&&!mobile){setErr('Mobile must be a valid 10-digit Indian number.');return}
   const num=(v:any)=>v===''||v==null?null:Number(v)
-  const payload={full_name:lead.full_name.trim(),mobile,village:lead.village||null,taluka:lead.taluka||null,district:lead.district,camp_id:lead.camp_id||null,consumer_number:lead.consumer_number?.trim()||null,category:lead.category,avg_monthly_units:num(lead.avg_monthly_units),system_kw:num(lead.system_kw),portal_registered:Boolean(lead.portal_registered)||reachedStage(lead.stage,'registered'),portal_application_no:lead.portal_application_no||null,loan_needed:Boolean(lead.loan_needed),bank_name:lead.bank_name||null,quoted_price:num(lead.quoted_price),stage:lead.stage,survey_date:lead.survey_date||null,install_date:lead.install_date||null,commission_date:lead.commission_date||null,central_subsidy_received:Boolean(lead.central_subsidy_received),state_subsidy_received:Boolean(lead.state_subsidy_received),next_follow_up_at:followIso(lead.next_follow_up_at),assigned_to:lead.assigned_to||null,lost_reason:lead.stage==='lost'?lead.lost_reason||null:null,notes:lead.notes||null,...(processReady?{process:lead.process||{}}:{}),...(vendorsReady?{vendor_id:lead.vendor_id||null}:{})}
+  const payload={full_name:lead.full_name.trim(),mobile,village:lead.village||null,taluka:lead.taluka||null,district:lead.district,camp_id:lead.camp_id||null,consumer_number:lead.consumer_number?.trim()||null,category:lead.category,avg_monthly_units:num(lead.avg_monthly_units),system_kw:num(lead.system_kw),portal_registered:Boolean(lead.portal_registered)||reachedStage(lead.stage,'registered'),portal_application_no:lead.portal_application_no||null,loan_needed:Boolean(lead.loan_needed),bank_name:lead.bank_name||null,quoted_price:num(lead.quoted_price),stage:lead.stage,survey_date:lead.survey_date||null,install_date:lead.install_date||null,commission_date:lead.commission_date||null,central_subsidy_received:Boolean(lead.central_subsidy_received),state_subsidy_received:Boolean(lead.state_subsidy_received),next_follow_up_at:followIso(lead.next_follow_up_at),assigned_to:lead.assigned_to||null,lost_reason:lead.stage==='lost'?lead.lost_reason||null:null,notes:lead.notes||null,...(processReady?{process:lead.process||{}}:{}),...(vendorsReady?{vendor_id:lead.vendor_id||null}:{}),...(workspaceReady&&!isPartner?{partner_user_id:lead.partner_user_id||null}:{})}
   setSaving(true)
   const res=lead.id?await supabase.from('campaign_leads').update(payload).eq('id',lead.id).select().single():await supabase.from('campaign_leads').insert(payload).select().single()
   setSaving(false)
@@ -168,7 +187,7 @@ export default function SuryaGharCampaign(){
    if(!found){setErr(ins.error?.message||'Could not save the venue.');return}
    venue_id=found.id;venueName=found.name
   }
-  const payload:any={camp_code:camp.camp_code.trim(),camp_date:camp.camp_date||null,village:camp.village.trim(),taluka:camp.taluka||null,district:camp.district,venue:venueName,status:camp.status,sarpanch_name:camp.sarpanch_name||null,sarpanch_phone:camp.sarpanch_phone||null,partner_vendor:camp.partner_vendor||null,bank_partner:camp.bank_partner||null,attendance:camp.attendance===''||camp.attendance==null?null:Number(camp.attendance),checklist:camp.checklist||{},notes:camp.notes||null}
+  const payload:any={camp_code:camp.camp_code.trim(),camp_date:camp.camp_date||null,village:camp.village.trim(),taluka:camp.taluka||null,district:camp.district,venue:venueName,status:camp.status,sarpanch_name:camp.sarpanch_name||null,sarpanch_phone:camp.sarpanch_phone||null,partner_vendor:camp.partner_vendor||null,bank_partner:camp.bank_partner||null,attendance:camp.attendance===''||camp.attendance==null?null:Number(camp.attendance),checklist:camp.checklist||{},notes:camp.notes||null,...(workspaceReady?{planner_id:camp.planner_id||(camp.id?null:me)}:{})}
   if(placesReady)payload.venue_id=venue_id
   setSaving(true)
   const {error}=camp.id?await supabase.from('campaign_camps').update(payload).eq('id',camp.id):await supabase.from('campaign_camps').insert(payload)
@@ -201,53 +220,36 @@ export default function SuryaGharCampaign(){
   </div>
 
   <div className="reportsTabs" role="tablist">
-   <button role="tab" aria-selected={tab==='overview'} className={tab==='overview'?'active':''} onClick={()=>setTab('overview')}><LayoutDashboard size={16}/>Overview</button>
-   <button role="tab" aria-selected={tab==='web'} className={tab==='web'?'active':''} onClick={()=>setTab('web')}><Globe2 size={16}/>Website registrations</button>
-   <button role="tab" aria-selected={tab==='webpage'} className={tab==='webpage'?'active':''} onClick={()=>setTab('webpage')}><FileText size={16}/>Website page</button>
-   <button role="tab" aria-selected={tab==='leads'} className={tab==='leads'?'active':''} onClick={()=>setTab('leads')}><Users size={16}/>Leads ({leads.length})</button>
-   <button role="tab" aria-selected={tab==='process'} className={tab==='process'?'active':''} onClick={()=>setTab('process')}><ClipboardList size={16}/>Installation process</button>
-   <button role="tab" aria-selected={tab==='vendors'} className={tab==='vendors'?'active':''} onClick={()=>setTab('vendors')}><Building2 size={16}/>Vendors{vendors.length?` (${vendors.length.toLocaleString('en-IN')})`:''}</button>
-   <button role="tab" aria-selected={tab==='team'} className={tab==='team'?'active':''} onClick={()=>setTab('team')}><Users size={16}/>Team & rights</button>
-   <button role="tab" aria-selected={tab==='camps'} className={tab==='camps'?'active':''} onClick={()=>setTab('camps')}><Tent size={16}/>Village camps ({camps.length})</button>
-   <button role="tab" aria-selected={tab==='places'} className={tab==='places'?'active':''} onClick={()=>setTab('places')}><Landmark size={16}/>Villages & venues</button>
-   <button role="tab" aria-selected={tab==='targets'} className={tab==='targets'?'active':''} onClick={()=>setTab('targets')}><Target size={16}/>Targets</button>
-   <button role="tab" aria-selected={tab==='calculator'} className={tab==='calculator'?'active':''} onClick={()=>setTab('calculator')}><Calculator size={16}/>Subsidy calculator</button>
+   {([
+    ['mywork',<UserCheck key="i" size={16}/>,'My work',true],
+    ['campday',<Tent key="i" size={16}/>,'Camp day',!isPartner&&can('create')],
+    ['overview',<LayoutDashboard key="i" size={16}/>,'Overview',seesAll],
+    ['web',<Globe2 key="i" size={16}/>,'Website registrations',!isPartner],
+    ['webpage',<FileText key="i" size={16}/>,'Website page',seesAll],
+    ['leads',<Users key="i" size={16}/>,`${isPartner?'Handed to me':'Households'} (${leads.length})`,true],
+    ['process',<ClipboardList key="i" size={16}/>,'Installation process',true],
+    ['camps',<Tent key="i" size={16}/>,`Village camps (${camps.length})`,!isPartner],
+    ['vendors',<Building2 key="i" size={16}/>,`Vendors${vendors.length?` (${vendors.length.toLocaleString('en-IN')})`:''}`,!isPartner],
+    ['team',<Users key="i" size={16}/>,'Team & rights',seesAll],
+    ['places',<Landmark key="i" size={16}/>,'Villages & venues',!isPartner],
+    ['targets',<Target key="i" size={16}/>,'Targets',!isPartner],
+    ['calculator',<Calculator key="i" size={16}/>,'Subsidy calculator',true],
+   ] as [Tab,React.ReactNode,string,boolean][]).filter(t=>t[3]).map(([k,icon,label])=><button key={k} role="tab" aria-selected={tab===k} className={tab===k?'active':''} onClick={()=>go(k)}>{icon}{label}</button>)}
   </div>
 
   {loading?<section className="adminPanel"><p className="emptyCell">Loading campaign…</p></section>:<>
 
   {tab==='overview'&&<div className="campOverview">
    <section className="adminPanel campPanel"><h2><Target size={18}/>Targets</h2>{targets.length?<div className="campTargets">{targets.map(t=>{const p=targetProgress(t);return <div key={t.id} className="campTarget"><div className="campTargetHead"><b>{t.label}{t.district?` · ${t.district}`:''}</b><span>{p.actual} / {t.target_value}</span></div><div className="campBar" role="progressbar" aria-valuenow={p.pct} aria-valuemin={0} aria-valuemax={100} aria-label={t.label}><i style={{width:`${p.pct}%`}}/></div><small>{p.pct}% done{p.daysLeft!=null?` · ${p.daysLeft>0?`${p.daysLeft} days left`:'due date passed'} (${day(t.due_date)})`:''}</small></div>})}</div>:<p className="muted">No targets yet. Add them in the Targets tab.</p>}</section>
-   <section className="adminPanel campPanel"><h2><ArrowRight size={18}/>Pipeline by stage</h2><div className="campFunnel">{CAMPAIGN_STAGES.map(s=>{const n=leads.filter(l=>l.stage===s.key).length;const w=leads.length?Math.max(n?4:0,Math.round(n/leads.length*100)):0;return <button key={s.key} className="campFunnelRow" onClick={()=>{setFStage(s.key);setTab('leads')}}><span>{s.label}</span><div className={`campBar ${s.key==='lost'?'lost':''}`}><i style={{width:`${w}%`}}/></div><b>{n}</b></button>})}</div></section>
+   <section className="adminPanel campPanel"><h2><ArrowRight size={18}/>Pipeline by stage</h2><div className="campFunnel">{CAMPAIGN_STAGES.map(s=>{const n=leads.filter(l=>l.stage===s.key).length;const w=leads.length?Math.max(n?4:0,Math.round(n/leads.length*100)):0;return <button key={s.key} className="campFunnelRow" onClick={()=>go('leads',{stage:s.key})}><span>{s.label}</span><div className={`campBar ${s.key==='lost'?'lost':''}`}><i style={{width:`${w}%`}}/></div><b>{n}</b></button>})}</div></section>
    <section className="adminPanel campPanel campWide"><h2><MapPin size={18}/>By district</h2><div className="adminTableWrap"><table className="adminTable"><thead><tr><th>District</th><th className="num">Camps held</th><th className="num">Leads</th><th className="num">Registered</th><th className="num">Surveys</th><th className="num">Commissioned</th><th className="num">Subsidy received</th></tr></thead><tbody>{CAMPAIGN_DISTRICTS.map(d=><tr key={d}><td><b>{d}</b></td>{['camps_held','leads','registrations','surveys','commissioned','subsidy_received'].map(m=><td className="num" key={m}>{metricActual(m,leads,camps,d)}</td>)}</tr>)}</tbody></table></div></section>
    <section className="adminPanel campPanel campWide"><h2><CalendarClock size={18}/>Follow-ups due</h2>{due.length?<div className="adminTableWrap"><table className="adminTable"><thead><tr><th>Household</th><th>Village</th><th>Stage</th><th>Due</th><th>Owner</th><th></th></tr></thead><tbody>{due.slice(0,15).map(l=><tr key={l.id}><td><button className="rfqOpportunity" onClick={()=>openLead(l)}><b>{l.full_name}</b><span>{l.mobile||'No mobile'}</span></button></td><td>{l.village||'—'}</td><td>{stageLabel(l.stage)}</td><td><span className="followDue">{day(l.next_follow_up_at)}</span></td><td>{staffName(l.assigned_to)||<span className="muted">Unassigned</span>}</td><td className="campRowActions">{l.mobile&&<a className="iconBtn" href={`tel:+91${l.mobile}`} aria-label={`Call ${l.full_name}`}><Phone size={16}/></a>}{l.mobile&&<button className="iconBtn" onClick={()=>whatsapp(l)} aria-label={`WhatsApp ${l.full_name}`}><MessageCircle size={16}/></button>}</td></tr>)}</tbody></table></div>:<p className="muted">Nothing overdue.</p>}</section>
    <section className="adminPanel campPanel campWide"><h2><Tent size={18}/>Camp performance</h2>{camps.length?<div className="adminTableWrap"><table className="adminTable"><thead><tr><th>Camp</th><th>Date</th><th>Village</th><th>Status</th><th className="num">Attendance</th><th className="num">Leads</th><th className="num">Registered</th><th className="num">Commissioned</th><th className="num">Lead rate</th></tr></thead><tbody>{camps.map(c=>{const s=campStats(c.id);return <tr key={c.id}><td><button className="rfqOpportunity" onClick={()=>setCamp({...blankCamp(0),...c,attendance:c.attendance??''})}><b>{c.camp_code}</b><span>{c.partner_vendor||'Vendor not set'}</span></button></td><td>{day(c.camp_date)}</td><td>{c.village}<span className="tableSub">{[c.taluka,c.district].filter(Boolean).join(', ')}</span></td><td><span className={`campBadge ${c.status}`}>{campStatus[c.status]}</span></td><td className="num">{c.attendance??'—'}</td><td className="num">{s.leads}</td><td className="num">{s.registered}</td><td className="num">{s.commissioned}</td><td className="num">{c.attendance?`${Math.round(s.leads/c.attendance*100)}%`:'—'}</td></tr>})}</tbody></table></div>:<p className="muted">No camps yet. Add the first one in Village camps.</p>}</section>
   </div>}
 
-  {tab==='leads'&&<>
-   <section className="campToolbar">
-    <div className="rfqSearch"><Search size={17}/><input aria-label="Search leads" placeholder="Search name, mobile, village, consumer no…" value={q} onChange={e=>setQ(e.target.value)}/></div>
-    <select aria-label="District" value={fDistrict} onChange={e=>setFDistrict(e.target.value)}><option value="all">All districts</option>{CAMPAIGN_DISTRICTS.map(d=><option key={d}>{d}</option>)}</select>
-    <select aria-label="Camp" value={fCamp} onChange={e=>setFCamp(e.target.value)}><option value="all">All camps</option><option value="none">No camp</option>{camps.map(c=><option key={c.id} value={c.id}>{c.camp_code} · {c.village}</option>)}</select>
-    <select aria-label="Stage" value={fStage} onChange={e=>setFStage(e.target.value)}><option value="all">All stages</option>{CAMPAIGN_STAGES.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>
-    <label className="campCheck"><input type="checkbox" checked={dueOnly} onChange={e=>setDueOnly(e.target.checked)}/>Follow-up due</label>
-    <div className="campToolbarActions">
-     {can('create')&&<label className="adminBtn ghost"><Upload size={16}/>{saving?'Importing…':'Import Excel'}<input hidden type="file" accept=".xlsx,.xls,.csv" onChange={importSheet} disabled={saving}/></label>}
-     {can('create')&&<button className="adminBtn" onClick={()=>openLead(blankLead(fCamp!=='all'&&fCamp!=='none'?campById[fCamp]:undefined))}><Plus size={16}/>Add lead</button>}
-    </div>
-   </section>
-   <section className="adminPanel rfqTablePanel"><div className="adminTableWrap"><table className="adminTable"><thead><tr><th>Household</th><th>Village / camp</th><th>System</th><th className="num">Household pays</th><th>Stage</th><th>Follow-up</th><th></th></tr></thead><tbody>
-    {filtered.length?filtered.map(l=>{const s=l.system_kw?calcSuryaGharSubsidy(l.system_kw,l.category):null;return <tr key={l.id}>
-     <td><button className="rfqOpportunity" onClick={()=>openLead(l)}><b>{l.full_name}</b><span>{l.mobile||'No mobile'}{l.consumer_number?` · ${l.consumer_number}`:''}</span></button></td>
-     <td>{l.village||'—'}<span className="tableSub">{campById[l.camp_id]?.camp_code||'No camp'} · {l.district}</span></td>
-     <td>{l.system_kw?`${l.system_kw} kW`:'—'}<span className="tableSub">{catLabel(l.category)}{s&&!s.stateEligible?' · no state top-up':''}</span></td>
-     <td className="num">{s?money(s.householdPays):'—'}</td>
-     <td>{can('edit')?<select aria-label={`Stage for ${l.full_name}`} className="stageSelect" value={l.stage} onChange={e=>quickStage(l.id,e.target.value)}>{CAMPAIGN_STAGES.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select>:stageLabel(l.stage)}{processReady&&<ProcessChip lead={l}/>}</td>
-     <td><span className={isDue(l)?'followDue':''}>{day(l.next_follow_up_at)}</span></td>
-     <td className="campRowActions">{l.mobile&&<a className="iconBtn" href={`tel:+91${l.mobile}`} aria-label={`Call ${l.full_name}`}><Phone size={16}/></a>}{l.mobile&&<button className="iconBtn" onClick={()=>whatsapp(l)} aria-label={`WhatsApp ${l.full_name}`}><MessageCircle size={16}/></button>}<button className="iconBtn" onClick={()=>openLead(l)} aria-label={`Open ${l.full_name}`}><ArrowRight size={16}/></button></td>
-    </tr>}):<tr><td colSpan={7} className="emptyCell">{leads.length?'No leads match these filters.':'No leads yet. Add one, or import the Excel lead tracker.'}</td></tr>}
-   </tbody></table></div></section>
-  </>}
+  {tab==='mywork'&&<MyWork leads={leads} camps={camps} docs={docs} me={me} myName={staffName(me||'')} isPartner={isPartner} openLead={openLead} whatsapp={whatsapp} go={go}/>}
+  {tab==='campday'&&(workspaceReady?<CampDayMode camps={camps} leads={leads} docs={docs} me={me} can={can} seesAll={seesAll} staffName={staffName} reload={load} setErr={setErr} flash={flash} openLead={openLead}/>:<section className="adminPanel campPanel"><p className="muted">Camp-day registration needs the staff-workspace database update. Run <code>supabase/migrations/20261210200000_campaign_staff_workspace.sql</code> in the Supabase SQL Editor, then refresh.</p></section>)}
+  {tab==='leads'&&<LeadsTable leads={leads} camps={camps} staff={staff} docs={docs} can={can} seesAll={seesAll} isPartner={isPartner} me={me} processReady={processReady} openLead={openLead} newLead={()=>openLead(blankLead())} reload={load} setErr={setErr} flash={flash} whatsapp={whatsapp} importSheet={importSheet} importing={saving} preset={preset}/>}
 
   {tab==='process'&&(processReady?<ProcessTab leads={leads} openLead={openLead} campCode={id=>campById[id]?.camp_code||'No camp'}/>:<section className="adminPanel campPanel"><p className="muted">The 9-step installation process needs the campaign_installation_process database update. Run it in Supabase, then refresh.</p></section>)}
 
@@ -256,7 +258,7 @@ export default function SuryaGharCampaign(){
   {tab==='team'&&<TeamTab leads={leads} flash={flash} setErr={setErr}/>}
 
   {tab==='webpage'&&<AbhiyanContentEditor canEdit={can('edit')}/>}
-  {tab==='web'&&<WebRegistrationsTab can={can} flash={flash} setErr={setErr} reloadLeads={load}/>}
+  {tab==='web'&&<WebRegistrationsTab can={can} flash={flash} setErr={setErr} reloadLeads={load} me={me} staff={staff} seesAll={seesAll}/>}
 
   {tab==='camps'&&<>
    <section className="campToolbar"><p className="muted campToolbarNote">One row per village camp. Leads link to a camp by its Camp ID.</p><div className="campToolbarActions">{can('create')&&<button className="adminBtn" onClick={()=>setCamp(blankCamp(camps.length+1))}><Plus size={16}/>Add camp</button>}</div></section>
@@ -266,7 +268,7 @@ export default function SuryaGharCampaign(){
      <td>{day(c.camp_date)}</td><td>{c.village}<span className="tableSub">{[c.taluka,c.district].filter(Boolean).join(', ')}</span></td>
      <td><span className={`campBadge ${c.status}`}>{campStatus[c.status]}</span></td>
      <td>{done}/{PRE_EVENT.length+KIT.length}</td><td className="num">{c.attendance??'—'}</td><td className="num">{s.leads}</td><td className="num">{s.registered}</td>
-     <td className="campRowActions"><button className="iconBtn" onClick={()=>{setFCamp(c.id);setTab('leads')}} aria-label={`Leads from ${c.camp_code}`}><Users size={16}/></button><button className="iconBtn" onClick={()=>setCamp({...blankCamp(0),...c,attendance:c.attendance??''})} aria-label={`Open ${c.camp_code}`}><ArrowRight size={16}/></button></td>
+     <td className="campRowActions"><button className="iconBtn" onClick={()=>go('leads',{camp:c.id})} aria-label={`Leads from ${c.camp_code}`}><Users size={16}/></button><button className="iconBtn" onClick={()=>setCamp({...blankCamp(0),...c,attendance:c.attendance??''})} aria-label={`Open ${c.camp_code}`}><ArrowRight size={16}/></button></td>
     </tr>}):<tr><td colSpan={9} className="emptyCell">No camps yet.</td></tr>}
    </tbody></table></div></section>
   </>}
@@ -317,7 +319,8 @@ export default function SuryaGharCampaign(){
 
     <section className="rfqDrawerSection"><h3><ArrowRight size={16}/>Pipeline</h3><div className="rfqFormGrid">
      <label><span>Stage</span><select value={lead.stage} onChange={e=>setLead((x:any)=>({...x,stage:e.target.value}))}>{CAMPAIGN_STAGES.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
-     <label><span>Owner</span><select value={lead.assigned_to} onChange={e=>setLead((x:any)=>({...x,assigned_to:e.target.value}))}><option value="">Unassigned</option>{staff.map(s=><option key={s.id} value={s.id}>{s.full_name||s.company_name||'Staff'}</option>)}</select></label>
+     <label><span>Owner</span><select value={lead.assigned_to} disabled={isPartner} onChange={e=>setLead((x:any)=>({...x,assigned_to:e.target.value}))}><option value="">Unassigned</option>{staff.filter(s=>s.admin_role!=='registration_partner').map(s=><option key={s.id} value={s.id}>{s.full_name||s.company_name||'Staff'}</option>)}</select></label>
+     {workspaceReady&&!isPartner&&<label><span>Registration partner</span><select value={lead.partner_user_id||''} onChange={e=>setLead((x:any)=>({...x,partner_user_id:e.target.value}))}><option value="">Not handed over</option>{staff.filter(s=>s.admin_role==='registration_partner').map(s=><option key={s.id} value={s.id}>{s.full_name||s.company_name}</option>)}</select></label>}
      {vendorsReady&&<label><span>Installation vendor</span><select value={lead.vendor_id||''} onChange={e=>setLead((x:any)=>({...x,vendor_id:e.target.value}))}><option value="">Not assigned</option>{(()=>{const ours=vendors.filter(v=>['active','approved','shortlisted'].includes(v.status));const local=vendors.filter(v=>!ours.includes(v)&&v.status!=='blocked'&&installsIn(v,lead.district)>0).sort((a,b)=>installsIn(b,lead.district)-installsIn(a,lead.district)).slice(0,40);const cur=vendors.find(v=>v.id===lead.vendor_id);return <>{ours.length>0&&<optgroup label="Our vendors">{ours.map(v=><option key={v.id} value={v.id}>{v.name} · {vendorStatusLabel(v.status)}</option>)}</optgroup>}{local.length>0&&<optgroup label={`Most installations in ${lead.district}`}>{local.map(v=><option key={v.id} value={v.id}>{v.name} · {installsIn(v,lead.district)} installed</option>)}</optgroup>}{cur&&!ours.includes(cur)&&!local.includes(cur)&&<option value={cur.id}>{cur.name}</option>}</>})()}</select></label>}
      <label className="campCheck"><input type="checkbox" checked={Boolean(lead.portal_registered)||reachedStage(lead.stage,'registered')} onChange={e=>setLead((x:any)=>({...x,portal_registered:e.target.checked}))}/>Registered on portal</label>
      <label><span>Portal application no.</span><input value={lead.portal_application_no||''} onChange={e=>setLead((x:any)=>({...x,portal_application_no:e.target.value}))}/></label>
@@ -328,6 +331,8 @@ export default function SuryaGharCampaign(){
      <label className="campCheck"><input type="checkbox" checked={Boolean(lead.central_subsidy_received)} onChange={e=>setLead((x:any)=>({...x,central_subsidy_received:e.target.checked}))}/>Central subsidy received</label>
      <label className="campCheck"><input type="checkbox" checked={Boolean(lead.state_subsidy_received)} onChange={e=>setLead((x:any)=>({...x,state_subsidy_received:e.target.checked}))}/>State subsidy received</label>
     </div>{lead.stage==='lost'&&<label className="rfqWideLabel"><span>Why lost</span><input value={lead.lost_reason||''} onChange={e=>setLead((x:any)=>({...x,lost_reason:e.target.value}))}/></label>}{lead.commission_date&&lead.commission_date<SURYA_GHAR_RULES.grDate&&<p className="campWarn">Commissioned before 22-10-2026: no Gujarat state top-up for this system.</p>}</section>
+
+    <section className="rfqDrawerSection"><h3><FileText size={16}/>Documents</h3>{!lead.id?<p className="muted">Save the household first, then upload its documents.</p>:workspaceReady?<LeadDocuments key={lead.id} leadId={lead.id} lead={lead} canUpload={can('create')||can('edit')} canVerify={seesAll&&can('edit')} canDeleteAny={seesAll} myId={me} staffName={staffName} log={(type,message)=>{void logActivity(lead.id,type,message).then(async()=>{const {data}=await supabase.from('campaign_lead_activities').select('*').eq('lead_id',lead.id).order('created_at',{ascending:false}).limit(100);setActivities(data||[])})}} setErr={setErr} flash={flash} onChanged={rows=>setDocRows(prev=>[...prev.filter(r=>r.lead_id!==lead.id),...rows.map(r=>({lead_id:r.lead_id,doc_type:r.doc_type,status:r.status}))])}/>:<p className="muted">Document upload needs the staff-workspace database update (20261210200000_campaign_staff_workspace.sql).</p>}</section>
 
     <section className="rfqDrawerSection procSection"><h3><ClipboardList size={16}/>Installation process (9 steps)</h3>{processReady?<LeadProcessPanel key={lead.id||'new'} lead={lead} canEdit={lead.id?can('edit'):can('create')} onChecks={processChecks} onNote={processNote} onDone={processDone}/>:<p className="muted">Run the campaign_installation_process database update in Supabase to track the 9 steps here.</p>}{!lead.id&&processReady&&<p className="muted">Steps you tick now are saved with the lead.</p>}</section>
 
@@ -344,6 +349,7 @@ export default function SuryaGharCampaign(){
      <label><span>Date</span><input type="date" value={dateInput(camp.camp_date)} onChange={e=>setCamp((x:any)=>({...x,camp_date:e.target.value}))}/></label>
      <PlaceFields required value={{district:camp.district,taluka:camp.taluka||'',village:camp.village||''}} villages={villages} onChange={p=>setCamp((x:any)=>({...x,...p,...(p.village!==x.village||p.district!==x.district?{venue_id:'',new_name:'',new_type:''}:{})}))}/>
      <label><span>Status</span><select value={camp.status} onChange={e=>setCamp((x:any)=>({...x,status:e.target.value}))}>{Object.entries(campStatus).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+     {workspaceReady&&<label><span>Camp planner</span><select value={camp.planner_id||''} onChange={e=>setCamp((x:any)=>({...x,planner_id:e.target.value}))}><option value="">Not assigned</option>{staff.filter(s=>s.admin_role!=='registration_partner').map(s=><option key={s.id} value={s.id}>{s.full_name||s.company_name||'Staff'}</option>)}</select></label>}
      {placesReady?<VenueFields place={{district:camp.district,taluka:camp.taluka||'',village:camp.village||''}} venues={venues} value={{venue_id:camp.venue_id||'',venue:camp.venue||'',new_type:camp.new_type||'',new_name:camp.new_name||''}} onChange={v=>setCamp((x:any)=>({...x,...v}))}/>:<label><span>Venue</span><input value={camp.venue||''} onChange={e=>setCamp((x:any)=>({...x,venue:e.target.value}))} placeholder="Panchayat office, temple ground…"/></label>}
      <label><span>Attendance</span><input type="number" min={0} value={camp.attendance} onChange={e=>setCamp((x:any)=>({...x,attendance:e.target.value}))}/></label>
      <label><span>Sarpanch name</span><input value={camp.sarpanch_name||''} onChange={e=>setCamp((x:any)=>({...x,sarpanch_name:e.target.value}))}/></label>

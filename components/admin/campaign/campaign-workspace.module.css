@@ -1,0 +1,88 @@
+.filterBtn{position:relative}
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#fa750d;color:#fff;font-size:11px;font-weight:700;margin-left:4px}
+.filterPanel{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 12px;align-items:end;background:#f7f9fb;border:1px solid #e5e9ee;border-radius:15px;padding:12px;margin-top:-4px}
+.filterPanel label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#5b6b7a}
+.filterPanel select,.filterPanel input{min-height:40px;border:1px solid #dce2e7;border-radius:10px;padding:0 10px;background:#fff;font:inherit;font-weight:400;color:#1d2b36}
+.bulkBar{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#001733;color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,23,51,.18)}
+.bulkBar b{margin-right:4px}
+.bulkBar :global(.adminBtn.ghost){background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}
+.bulkBar select{min-height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#0d2a4a;color:#fff;padding:0 10px}
+.danger{background:#c62828!important;border-color:#c62828!important;color:#fff!important}
+.dangerIcon:hover{background:#fdecea!important;color:#c62828}
+.checkCol{width:40px;text-align:center}
+.check{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;color:#1762a5}
+.check:hover{background:#eef3f7}
+.check:focus-visible{outline:2px solid #1762a5}
+.check:disabled{opacity:.4;cursor:default}
+.selectedRow td{background:#f1f6fc}
+.bigTag{display:inline-flex;align-items:center;gap:3px;margin-top:4px;padding:2px 7px;border-radius:999px;background:#fff1e6;color:#b45309;font-size:11px;font-weight:700}
+.footNote{margin:0;padding:10px 14px;font-size:12px;color:#7a8794;border-top:1px solid #eef1f4}
+.linkBtn{border:0;background:none;color:#1762a5;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;font:inherit}
+.filterPanel label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#5b6b7a}
+.filterPanel select,.filterPanel input{min-height:40px;border:1px solid #dce2e7;border-radius:10px;padding:0 10px;background:#fff;font:inherit;font-weight:400;color:#1d2b36}
+.bulkBar :global(.adminBtn.ghost){background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}
+.bulkBar select,.bulkBar input{min-height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#0d2a4a;color:#fff;padding:0 10px;max-width:200px}
+.bulkDate{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.check:hover{background:#eef3f7}.check:focus-visible{outline:2px solid #1762a5}.check:disabled{opacity:.4;cursor:default}
+.selectedRow td{background:#f1f6fc}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.today{color:#b45309;font-weight:700}
+.docPill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.docOk{background:#e7f6ec;color:#17673a}.docPart{background:#fff4e5;color:#a35400}.docNone{background:#fdecea;color:#b42318}
+/* documents panel */
+.docs{display:flex;flex-direction:column;gap:12px}
+.docHead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.docMeter{position:relative;flex:1 1 220px;display:flex;align-items:baseline;gap:8px;padding:10px 12px 14px;border:1px solid #e5e9ee;border-radius:12px;overflow:hidden}
+.docMeter b{font-size:20px;color:#001733}.docMeter span{font-size:13px;color:#5b6b7a}
+.docMeter i{position:absolute;left:0;bottom:0;height:4px;background:linear-gradient(90deg,#409901,#036602)}
+.docGroup h4{margin:6px 0;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#7a8794}
+.docRow{border:1px solid #edf0f3;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.docName{display:flex;align-items:flex-start;gap:10px}
+.docName>div{flex:1;min-width:0}.docName b{display:block;font-size:14px;color:#1d2b36}.docName small{display:block;font-size:12px;color:#7a8794}
+.docDot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none;background:#cfd6dd}
+.dot_verified{background:#17673a}.dot_uploaded{background:#3d8bd9}.dot_rejected{background:#c62828}.dot_missing{background:#f59e0b}
+.docState{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:#eef1f4;color:#5b6b7a}
+.st_verified{background:#e7f6ec;color:#17673a}.st_uploaded{background:#e8f1fb;color:#1762a5}.st_rejected{background:#fdecea;color:#b42318}.st_missing{background:#fff4e5;color:#a35400}
+.docFile{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;color:#4b5b69;background:#f7f9fb;border-radius:8px;padding:4px 4px 4px 10px}
+.docFile em{color:#b42318}
+.docBtns{display:flex;gap:2px}
+.docUpload{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.okIcon{color:#17673a}
+/* camp day */
+.campDay{display:flex;flex-direction:column;gap:14px;max-width:760px}
+.campDayHead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;padding:14px}
+.campDayHead label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#5b6b7a;flex:1 1 260px}
+.campDayHead select{min-height:46px;border:1px solid #dce2e7;border-radius:12px;padding:0 12px;font-size:15px;background:#fff}
+.campDayStats{display:flex;gap:10px}
+.campDayStats div{display:flex;flex-direction:column;align-items:center;min-width:76px;padding:8px 10px;border-radius:12px;background:#f3f6f9}
+.campDayStats b{font-size:22px;color:#001733}.campDayStats span{font-size:11px;color:#5b6b7a;text-align:center}
+.campDayCard{display:flex;flex-direction:column;gap:12px;padding:16px}
+.campDayCard h2{margin:0;display:flex;gap:8px;align-items:center;font-size:18px}
+.campDayGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.campDayGrid label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#4b5b69}
+.campDayGrid input,.campDayGrid select{min-height:48px;border:1px solid #dce2e7;border-radius:12px;padding:0 12px;font-size:16px;background:#fff;font-weight:400}
+.okNote{margin:0;background:#eef7f0;border-radius:10px;padding:9px 12px;font-size:14px;color:#1d4d2a}
+.warnNote{margin:0;background:#fff4ea;border-radius:10px;padding:9px 12px;font-size:14px;color:#7a3a00}
+.bigBtn{min-height:52px;font-size:16px;justify-content:center}
+.campDayCardHead{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.campDayCardHead div{display:flex;flex-direction:column}.campDayCardHead b{font-size:17px}.campDayCardHead span{font-size:13px;color:#5b6b7a}
+.campDayNext{display:flex;flex-wrap:wrap;gap:10px}
+.campDayList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.campDayList li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #f0f2f5;padding:6px 0}
+.campDayList li button{all:unset;cursor:pointer;display:flex;flex-direction:column}
+.campDayList li button b{color:#001733}.campDayList li button span{font-size:12px;color:#7a8794}
+/* my work */
+.myWork{display:flex;flex-direction:column;gap:14px}
+.myHello{padding:16px 18px}.myHello h2{margin:0 0 2px;font-size:20px;color:#001733}.myHello p{margin:0;color:#5b6b7a}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.kpis button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid #e5e9ee;border-radius:15px;padding:14px 16px;transition:border-color .15s,box-shadow .15s}
+.kpis button:hover{border-color:#b8c6d2;box-shadow:0 2px 10px rgba(0,23,51,.06)}
+.kpis button:focus-visible{outline:2px solid #1762a5;outline-offset:2px}
+.kpis svg{color:#1762a5}.kpis b{font-size:28px;color:#001733;line-height:1.1}.kpis span{font-size:13px;color:#5b6b7a}
+.myCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.callList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.callList li{display:flex;align-items:center;gap:6px;border-bottom:1px solid #f0f2f5;padding:7px 0}
+.callMain{all:unset;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column}
+.callMain b{color:#001733}.callMain span{font-size:12.5px;color:#6b7a87;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.callMain i{font-style:normal}
+@media (max-width:640px){.bulkBar{top:0;border-radius:0}.campDayStats div{min-width:64px}}
