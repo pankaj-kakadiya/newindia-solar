@@ -23,6 +23,7 @@ import {canAdmin} from '../../../lib/adminAccess'
 import Toasts from '../../../components/admin/campaign/Toasts'
 import QuotationDocument from '../../../components/admin/quotation/QuotationDocument'
 import {DISCOMS,PANEL_BRANDS,QUOTE_PRESETS,QUOTE_STATUSES,QUOTE_TEMPLATES,addDays,benchmarkCost,centralSubsidy,defaultInverterKw,emptyQuote,inr,quoteFigures,quoteFileName,quoteRow,quoteWarnings,shortDate,systemKwp,todayIst,type QuoteData,type QuoteLang,type QuoteRecord,type QuoteStatus,type QuoteTemplate} from '../../../lib/quotations'
+import {adminAccessRpc} from '../../../lib/admin-access-cache'
 
 type Draft=Omit<QuoteRecord,'kwp'|'price'|'subsidy'|'net'|'customer_name'|'mobile'|'place'>
 const TEMPLATE_LABEL=Object.fromEntries(QUOTE_TEMPLATES.map(t=>[t.key,t.label])) as Record<QuoteTemplate,string>
@@ -47,7 +48,7 @@ function Quotations(){
 
  async function load(){
   setLoading(true)
-  const [a,r]=await Promise.all([supabase.rpc('get_my_admin_access'),supabase.from('solar_quotations').select('*').order('quote_date',{ascending:false}).order('quote_no',{ascending:false}).limit(1000)])
+  const [a,r]=await Promise.all([adminAccessRpc(),supabase.from('solar_quotations').select('*').order('quote_date',{ascending:false}).order('quote_no',{ascending:false}).limit(1000)])
   setAccess(a.data||null);setLoading(false)
   if(r.error){if(/does not exist|schema cache/i.test(r.error.message))setSetupNeeded(true);else setErr(r.error.message);return}
   setSetupNeeded(false);setRows((r.data||[]).map((x:any)=>({...x,kwp:Number(x.kwp),price:Number(x.price),subsidy:Number(x.subsidy),net:Number(x.net)})))

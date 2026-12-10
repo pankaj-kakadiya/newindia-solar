@@ -9,9 +9,10 @@ import type {PdfCatalogue} from '../../../lib/pdf-catalogues'
 import type {Product,Category} from '../../../lib/catalogue'
 import CatalogueDownload from '../../../components/CatalogueDownload'
 import '../../catalogues.css'
+import {adminAccessRpc} from '../../../lib/admin-access-cache'
 export default function CatalogueAdmin(){
  const [rows,setRows]=useState<PdfCatalogue[]>([]),[products,setProducts]=useState<Product[]>([]),[categories,setCategories]=useState<Category[]>([]),[access,setAccess]=useState<AdminAccess|null>(null),[draft,setDraft]=useState<PdfCatalogue|null>(null),[query,setQuery]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false)
- async function load(){setBusy(true);setMessage('');try{const signal=AbortSignal.timeout(60000);const [r,p,c,a]=await Promise.all([readCatalogueRows(supabase,'product_catalogues',signal),readCatalogueRows(supabase,'products',signal),readCatalogueRows(supabase,'categories',signal),supabase.rpc('get_my_admin_access')]);if(a.error)throw a.error;setRows(r.sort((a,b)=>a.sort_order-b.sort_order));setProducts(p);setCategories(c);setAccess(a.data);setLoaded(true)}catch(e){setMessage(e instanceof Error?e.message:'Unable to load catalogue manager.')}finally{setBusy(false)}}
+ async function load(){setBusy(true);setMessage('');try{const signal=AbortSignal.timeout(60000);const [r,p,c,a]=await Promise.all([readCatalogueRows(supabase,'product_catalogues',signal),readCatalogueRows(supabase,'products',signal),readCatalogueRows(supabase,'categories',signal),adminAccessRpc()]);if(a.error)throw a.error;setRows(r.sort((a,b)=>a.sort_order-b.sort_order));setProducts(p);setCategories(c);setAccess(a.data);setLoaded(true)}catch(e){setMessage(e instanceof Error?e.message:'Unable to load catalogue manager.')}finally{setBusy(false)}}
  useEffect(()=>{void load()},[])
  const matches=useMemo(()=>draft?catalogueProducts(draft,products,categories):[],[draft,products,categories])
  const allowed=(action:'create'|'edit'|'delete'|'export')=>canAdmin(access,'content',action)

@@ -17,6 +17,7 @@ import {LeadProcessPanel,ProcessChip,ProcessTab} from '../../../components/admin
 import {INSTALL_STEPS,setStepDone} from '../../../lib/installation-process'
 import {findVillage,type VillageRow} from '../../../lib/gujarat-places'
 import {CAMPAIGN_DISTRICTS,CAMPAIGN_METRICS,CAMPAIGN_STAGES,SURYA_GHAR_RULES,calcSuryaGharSubsidy,leadsFromSheetRows,metricActual,normalizeMobile,reachedStage,stageLabel,whatsappLink} from '../../../lib/surya-ghar-campaign'
+import {adminAccessRpc} from '../../../lib/admin-access-cache'
 
 type Tab='overview'|'web'|'webpage'|'leads'|'process'|'vendors'|'team'|'camps'|'places'|'targets'|'calculator'
 const money=(n:any)=>`₹${Math.round(Number(n||0)).toLocaleString('en-IN')}`
@@ -51,7 +52,7 @@ export default function SuryaGharCampaign(){
    supabase.from('campaign_camps').select('*').order('camp_date',{ascending:false,nullsFirst:false}).limit(500),
    supabase.from('campaign_targets').select('*').order('sort_order').order('created_at'),
    supabase.from('profiles').select('id,full_name,company_name,role').in('role',['admin','staff']).order('full_name'),
-   supabase.rpc('get_my_admin_access'),
+   adminAccessRpc(),
    fetchAll('geo_villages','name_en'),
    fetchAll('campaign_venues','name'),
    supabase.from('campaign_leads').select('process').limit(1),

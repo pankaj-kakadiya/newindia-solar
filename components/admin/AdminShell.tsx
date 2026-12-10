@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { adminAccessRpc } from "../../lib/admin-access-cache";
 import {
   BarChart3,
   Bell,
@@ -382,13 +383,14 @@ export default function AdminShell({
   useEffect(() => {
     if (isLogin) return;
     let alive = true;
-    (async () => {
+    const loadBadges = async () => {
+      // Local session read + the shared (cached) permission call: no extra round trips per page.
       const [{ data: auth }, { data: accessData }] = await Promise.all([
-        supabase.auth.getUser(),
-        supabase.rpc("get_my_admin_access"),
+        supabase.auth.getSession(),
+        adminAccessRpc(),
       ]);
       if (!alive) return;
-      if (auth.user?.email) setEmail(auth.user.email);
+      if (auth.session?.user?.email) setEmail(auth.session.user.email);
       const a = (accessData || null) as AdminAccess | null;
       setAccess(a);
       const next: Record<BadgeKey, number> = {
@@ -448,9 +450,18 @@ export default function AdminShell({
       if (canAdmin(a, "notifications"))
         tasks.push(
           (async () => {
-            if (canAdmin(a, "workflows"))
-              await supabase.rpc("workflow_run_sla_sweep");
-            await supabase.rpc("refresh_workflow_notifications");
+            // The SLA sweep and notification refresh are heavy; run them at most every 5 minutes per tab.
+            let sweepDue = true;
+            try {
+              const lastSweep = Number(window.sessionStorage.getItem("nis-admin-sla-sweep") || 0);
+              sweepDue = Date.now() - lastSweep > 5 * 60_000;
+              if (sweepDue) window.sessionStorage.setItem("nis-admin-sla-sweep", String(Date.now()));
+            } catch {}
+            if (sweepDue) {
+              if (canAdmin(a, "workflows"))
+                await supabase.rpc("workflow_run_sla_sweep");
+              await supabase.rpc("refresh_workflow_notifications");
+            }
             const { data } = await supabase.rpc("workflow_notification_feed", {
               p_limit: 6,
             });
@@ -463,11 +474,15 @@ export default function AdminShell({
         );
       await Promise.all(tasks);
       if (alive) setBadges({ ...next });
-    })();
+    };
+    void loadBadges();
+    // Sidebar counts refresh every 2 minutes instead of on every click.
+    const timer = window.setInterval(() => void loadBadges(), 120_000);
     return () => {
       alive = false;
+      window.clearInterval(timer);
     };
-  }, [isLogin, pathname]);
+  }, [isLogin]);
   useEffect(() => {
     if (isLogin) return;
     function onKeyDown(event: KeyboardEvent) {

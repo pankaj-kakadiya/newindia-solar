@@ -6,6 +6,7 @@ import {AlertTriangle,CheckCircle2,Clock3,GitBranch,History,IndianRupee,Play,Plu
 import {supabase} from '../../../lib/supabase'
 import {loadAdminCosts} from '../../../lib/admin-catalogue-costs'
 import {AdminAccess,canAdmin} from '../../../lib/adminAccess'
+import {adminAccessRpc} from '../../../lib/admin-access-cache'
 
 type Rule={id:string;name:string;description:string|null;module_key:string;trigger_key:string;action_key:'notification'|'task'|'approval';threshold_amount:number|null;sla_minutes:number;target_role:string|null;condition_config:any;action_config:any;is_active:boolean;sort_order:number;updated_at:string}
 type Approval={id:string;rule_id:string|null;module_key:string;source_type:string;source_id:string|null;title:string;description:string|null;amount:number|null;status:'pending'|'approved'|'rejected'|'cancelled'|'expired';approval_chain:string[];current_step:number;requested_by:string|null;assigned_to:string|null;due_at:string|null;href:string|null;metadata:any;decided_at:string|null;created_at:string;updated_at:string}
@@ -30,7 +31,7 @@ export default function WorkflowAutomationPage(){
 
  async function load(runSweep=true){
   setLoading(true);setMessage('')
-  const {data:a}=await supabase.rpc('get_my_admin_access');const myAccess=(a||null) as AdminAccess|null;setAccess(myAccess)
+  const {data:a}=await adminAccessRpc();const myAccess=(a||null) as AdminAccess|null;setAccess(myAccess)
   if(runSweep&&canAdmin(myAccess,'workflows','view'))await supabase.rpc('workflow_run_sla_sweep')
   const [rr,ar,dr,runr,vr,pr,cr,er]=await Promise.all([
    supabase.from('workflow_automation_rules').select('*').order('sort_order').order('created_at'),
