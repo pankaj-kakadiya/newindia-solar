@@ -2,7 +2,7 @@
 
 import {ChangeEvent,useEffect,useMemo,useState} from 'react'
 import * as XLSX from 'xlsx'
-import {UserCheck,ArrowRight,Building2,Globe2,Calculator,CalendarClock,Check,ClipboardList,Download,FileText,Landmark,LayoutDashboard,MapPin,MessageCircle,Phone,Plus,RefreshCw,Save,Search,Tent,Target,Trash2,Upload,Users,X} from 'lucide-react'
+import {UserCheck,BarChart3,ClipboardCheck,ArrowRight,Building2,Globe2,Calculator,CalendarClock,Check,ClipboardList,Download,FileText,Landmark,LayoutDashboard,MapPin,MessageCircle,Phone,Plus,RefreshCw,Save,Search,Tent,Target,Trash2,Upload,Users,X} from 'lucide-react'
 import {supabase} from '../../../lib/supabase'
 import Toasts from '../../../components/admin/campaign/Toasts'
 import {canAdmin} from '../../../lib/adminAccess'
@@ -14,6 +14,8 @@ import WebRegistrationsTab from '../../../components/admin/campaign/WebRegistrat
 import LeadsTable from '../../../components/admin/campaign/LeadsTable'
 import CampDayMode from '../../../components/admin/campaign/CampDayMode'
 import MyWork from '../../../components/admin/campaign/MyWork'
+import RegistrationQueue from '../../../components/admin/campaign/RegistrationQueue'
+import CampaignAnalytics from '../../../components/admin/campaign/CampaignAnalytics'
 import LeadDocuments from '../../../components/admin/campaign/LeadDocuments'
 import {docsByLead} from '../../../lib/campaign-documents'
 import type {LeadFilters} from '../../../lib/campaign-lead-filters'
@@ -25,7 +27,7 @@ import {findVillage,type VillageRow} from '../../../lib/gujarat-places'
 import {CAMPAIGN_DISTRICTS,CAMPAIGN_METRICS,CAMPAIGN_STAGES,SURYA_GHAR_RULES,calcSuryaGharSubsidy,leadsFromSheetRows,metricActual,normalizeMobile,reachedStage,stageLabel,whatsappLink} from '../../../lib/surya-ghar-campaign'
 import {adminAccessRpc} from '../../../lib/admin-access-cache'
 
-type Tab='mywork'|'campday'|'overview'|'web'|'webpage'|'leads'|'process'|'vendors'|'team'|'camps'|'places'|'targets'|'calculator'
+type Tab='mywork'|'campday'|'queue'|'analytics'|'overview'|'web'|'webpage'|'leads'|'process'|'vendors'|'team'|'camps'|'places'|'targets'|'calculator'
 const money=(n:any)=>`₹${Math.round(Number(n||0)).toLocaleString('en-IN')}`
 const day=(v:any)=>v?new Date(v).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—'
 const dateInput=(v:any)=>v?String(v).slice(0,10):''
@@ -224,6 +226,8 @@ export default function SuryaGharCampaign(){
     ['mywork',<UserCheck key="i" size={16}/>,'My work',true],
     ['campday',<Tent key="i" size={16}/>,'Camp day',!isPartner&&can('create')],
     ['overview',<LayoutDashboard key="i" size={16}/>,'Overview',seesAll],
+    ['analytics',<BarChart3 key="i" size={16}/>,'Analytics',seesAll],
+    ['queue',<ClipboardCheck key="i" size={16}/>,'Registration queue',(seesAll||isPartner)&&workspaceReady],
     ['web',<Globe2 key="i" size={16}/>,'Website registrations',!isPartner],
     ['webpage',<FileText key="i" size={16}/>,'Website page',seesAll],
     ['leads',<Users key="i" size={16}/>,`${isPartner?'Handed to me':'Households'} (${leads.length})`,true],
@@ -249,6 +253,8 @@ export default function SuryaGharCampaign(){
 
   {tab==='mywork'&&<MyWork leads={leads} camps={camps} docs={docs} me={me} myName={staffName(me||'')} isPartner={isPartner} openLead={openLead} whatsapp={whatsapp} go={go}/>}
   {tab==='campday'&&(workspaceReady?<CampDayMode camps={camps} leads={leads} docs={docs} me={me} can={can} seesAll={seesAll} staffName={staffName} reload={load} setErr={setErr} flash={flash} openLead={openLead}/>:<section className="adminPanel campPanel"><p className="muted">Camp-day registration needs the staff-workspace database update. Run <code>supabase/migrations/20261210200000_campaign_staff_workspace.sql</code> in the Supabase SQL Editor, then refresh.</p></section>)}
+  {tab==='queue'&&<RegistrationQueue leads={leads} staff={staff} docs={docs} can={can} seesAll={seesAll} isPartner={isPartner} me={me} openLead={openLead} reload={load} setErr={setErr} flash={flash}/>}
+  {tab==='analytics'&&<CampaignAnalytics leads={leads} camps={camps} staff={staff} go={go} setErr={setErr}/>}
   {tab==='leads'&&<LeadsTable leads={leads} camps={camps} staff={staff} docs={docs} can={can} seesAll={seesAll} isPartner={isPartner} me={me} processReady={processReady} openLead={openLead} newLead={()=>openLead(blankLead())} reload={load} setErr={setErr} flash={flash} whatsapp={whatsapp} importSheet={importSheet} importing={saving} preset={preset}/>}
 
   {tab==='process'&&(processReady?<ProcessTab leads={leads} openLead={openLead} campCode={id=>campById[id]?.camp_code||'No camp'}/>:<section className="adminPanel campPanel"><p className="muted">The 9-step installation process needs the campaign_installation_process database update. Run it in Supabase, then refresh.</p></section>)}
