@@ -66,3 +66,10 @@ test('database: camps, venues and villages accept any district after the update'
   await assert.rejects(db.query(`insert into campaign_camps(camp_code,village,district) values('R2','X',' ')`))
  }finally{await db.close()}
 })
+
+test('next camp IDs continue the highest Cnn and skip used ones',async()=>{
+ const {nextCampCodes}=await import('../lib/campaign-camp-filters.ts')
+ assert.deepEqual(nextCampCodes([],2),['C01','C02'])
+ assert.deepEqual(nextCampCodes([{camp_code:'C01'},{camp_code:'C07'},{camp_code:'AMR-1'}],3),['C08','C09','C10'])
+ assert.deepEqual(nextCampCodes([{camp_code:'c99'}],1),['C100'])
+})
