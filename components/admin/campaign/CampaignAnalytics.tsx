@@ -7,12 +7,12 @@ import {supabase} from '../../../lib/supabase'
 import {docsByLead} from '../../../lib/campaign-documents'
 import {breakdown,dailySeries,funnel,groupLeads,inRange,partnerStats,pct,rangeFor,staffStats,stepStats,type Range} from '../../../lib/campaign-analytics'
 import type {LeadFilters} from '../../../lib/campaign-lead-filters'
+import {sourceLabel} from '../../../lib/campaign-lead-entry'
 import s from './campaign-workspace.module.css'
 
 const PROGRAM_GOAL=5000
 const C_WEB='#1762A5',C_HH='#E8710A' // validated pair (CVD ΔE 25, contrast ≥ 3:1 on white)
-const SOURCE:Record<string,string>={village_camp:'Village camp',website:'Website',excel_import:'Excel import',facebook:'Facebook / Instagram',instagram:'Instagram',google:'Google',youtube:'YouTube',share:'WhatsApp share',whatsapp:'WhatsApp',direct:'Direct / organic'}
-const label=(k:string)=>SOURCE[k]||k
+const label=(k:string)=>sourceLabel(k)
 const n=(v:number)=>v.toLocaleString('en-IN')
 const days=(v:number|null)=>v==null?'—':v<1?'<1 day':`${v.toFixed(v<10?1:0)} days`
 

@@ -7,6 +7,8 @@ import {supabase} from '../../../lib/supabase'
 import Toasts from '../../../components/admin/campaign/Toasts'
 import {canAdmin} from '../../../lib/adminAccess'
 import {PlaceFields,VenueFields} from '../../../components/admin/campaign/PlaceFields'
+import {GujaratPlaceSelects,LeadSourceFields,SystemSizeField} from '../../../components/admin/campaign/LeadEntryFields'
+import {parseKw,saveLeadCompat} from '../../../lib/campaign-lead-entry'
 import PlacesTab from '../../../components/admin/campaign/PlacesTab'
 import VendorsTab from '../../../components/admin/campaign/VendorsTab'
 import TeamTab from '../../../components/admin/campaign/TeamTab'
@@ -37,7 +39,7 @@ const catLabel=(c:string)=>c==='sc'?'SC':c==='st'?'ST':'General'
 const campStatus:Record<string,string>={planned:'Planned',announced:'Announced',completed:'Completed',cancelled:'Cancelled'}
 const PRE_EVENT=[['sarpanch','Sarpanch / talati meeting done'],['vendor','Partner vendor price locked in writing'],['bank','Bank loan officer confirmed'],['whatsapp','WhatsApp invite posted in village groups'],['posters','Posters at dairy, ration shop, temple'],['rickshaw','Loudspeaker rickshaw round (day before)']]
 const KIT=[['demo','Demo kit: panel, inverter, ACDB + DCDB'],['pamphlets','300 pamphlets + banner'],['gr','5 printed copies of the GR'],['devices','2 phones/laptops with data + power bank'],['sound','Mic, speaker, seating, water']]
-const blankLead=(camp?:any)=>({full_name:'',mobile:'',village:camp?.village||'',taluka:camp?.taluka||'',district:camp?.district||'Amreli',camp_id:camp?.id||'',consumer_number:'',category:'general',avg_monthly_units:'',system_kw:'2.18',portal_registered:false,portal_application_no:'',loan_needed:false,bank_name:'',quoted_price:'',stage:'lead',survey_date:'',install_date:'',commission_date:'',central_subsidy_received:false,state_subsidy_received:false,next_follow_up_at:'',assigned_to:'',lost_reason:'',notes:'',process:{}})
+const blankLead=(camp?:any)=>({full_name:'',mobile:'',village:camp?.village||'',taluka:camp?.taluka||'',district:camp?.district||'Amreli',camp_id:camp?.id||'',consumer_number:'',category:'general',avg_monthly_units:'',system_kw:'2.18',portal_registered:false,portal_application_no:'',loan_needed:false,bank_name:'',quoted_price:'',stage:'lead',survey_date:'',install_date:'',commission_date:'',central_subsidy_received:false,state_subsidy_received:false,next_follow_up_at:'',assigned_to:'',lost_reason:'',notes:'',process:{},lead_source:'',lead_source_detail:'',typedVillage:false})
 const blankCamp=(n:number)=>({camp_code:`C${String(n).padStart(2,'0')}`,camp_date:'',village:'',taluka:'',district:'Amreli',venue:'',venue_id:'',new_type:'',new_name:'',status:'planned',sarpanch_name:'',sarpanch_phone:'',partner_vendor:'',bank_partner:'',attendance:'',checklist:{},notes:''})
 // Supabase returns at most 1,000 rows per request: page through larger tables.
 async function fetchAll(table:string,order:string,ascending=true){const out:any[]=[];for(let from=0;from<50000;from+=1000){const {data,error}=await supabase.from(table).select('*').order(order,{ascending}).order('id',{ascending:true}).range(from,from+999);if(error)return {data:out,error};out.push(...(data||[]));if(!data||data.length<1000)break}return {data:out,error:null as any}}
@@ -101,13 +103,14 @@ export default function SuryaGharCampaign(){
 
  // ---- leads
  async function openLead(l:any){
-  setLead({...blankLead(),...l,camp_id:l.camp_id||'',assigned_to:l.assigned_to||'',system_kw:l.system_kw??'',avg_monthly_units:l.avg_monthly_units??'',quoted_price:l.quoted_price??'',next_follow_up_at:dateInput(l.next_follow_up_at)})
+  setLead({...blankLead(),...l,camp_id:l.camp_id||'',assigned_to:l.assigned_to||'',system_kw:l.system_kw==null?'':String(l.system_kw),lead_source:l.lead_source||'',lead_source_detail:l.lead_source_detail||'',typedVillage:false,avg_monthly_units:l.avg_monthly_units??'',quoted_price:l.quoted_price??'',next_follow_up_at:dateInput(l.next_follow_up_at)})
   setNote('');setActivities([])
   if(l.id){const {data}=await supabase.from('campaign_lead_activities').select('*').eq('lead_id',l.id).order('created_at',{ascending:false}).limit(100);setActivities(data||[])}
  }
  // Villages typed on a lead, camp or venue join the directory so the next person can pick them.
  async function ensureVillage(district:string,taluka:string,village:string){
-  if(!placesReady||!village?.trim()||!taluka||!can('create')||findVillage(villages,district,taluka,village))return
+  // The team's village directory only covers the three campaign districts.
+  if(!placesReady||!village?.trim()||!taluka||!can('create')||!['Gir Somnath','Amreli','Bhavnagar'].includes(district)||findVillage(villages,district,taluka,village))return
   await supabase.from('geo_villages').insert({district,taluka,name_en:village.trim(),source:'manual'})
  }
  async function saveLead(){
@@ -116,12 +119,16 @@ export default function SuryaGharCampaign(){
   if(!lead.full_name.trim()){setErr('Household name is required.');return}
   if(lead.mobile&&!mobile){setErr('Mobile must be a valid 10-digit Indian number.');return}
   const num=(v:any)=>v===''||v==null?null:Number(v)
-  const payload={full_name:lead.full_name.trim(),mobile,village:lead.village||null,taluka:lead.taluka||null,district:lead.district,camp_id:lead.camp_id||null,consumer_number:lead.consumer_number?.trim()||null,category:lead.category,avg_monthly_units:num(lead.avg_monthly_units),system_kw:num(lead.system_kw),portal_registered:Boolean(lead.portal_registered)||reachedStage(lead.stage,'registered'),portal_application_no:lead.portal_application_no||null,loan_needed:Boolean(lead.loan_needed),bank_name:lead.bank_name||null,quoted_price:num(lead.quoted_price),stage:lead.stage,survey_date:lead.survey_date||null,install_date:lead.install_date||null,commission_date:lead.commission_date||null,central_subsidy_received:Boolean(lead.central_subsidy_received),state_subsidy_received:Boolean(lead.state_subsidy_received),next_follow_up_at:followIso(lead.next_follow_up_at),assigned_to:lead.assigned_to||null,lost_reason:lead.stage==='lost'?lead.lost_reason||null:null,notes:lead.notes||null,...(processReady?{process:lead.process||{}}:{}),...(vendorsReady?{vendor_id:lead.vendor_id||null}:{}),...(workspaceReady&&!isPartner?{partner_user_id:lead.partner_user_id||null}:{})}
+  const kw=String(lead.system_kw??'').trim()===''?null:parseKw(lead.system_kw)
+  if(String(lead.system_kw??'').trim()!==''&&kw===null){setErr('System size must be between 0.5 and 10 kW.');return}
+  if(!lead.id&&!lead.lead_source){setErr('Choose where this lead came from (Lead source).');return}
+  if(!lead.district){setErr('Choose the district.');return}
+  const payload={full_name:lead.full_name.trim(),mobile,village:lead.village||null,taluka:lead.taluka||null,district:lead.district,camp_id:lead.camp_id||null,consumer_number:lead.consumer_number?.trim()||null,category:lead.category,avg_monthly_units:num(lead.avg_monthly_units),system_kw:kw,...(lead.lead_source?{lead_source:lead.lead_source}:{}),lead_source_detail:String(lead.lead_source_detail||'').trim()||null,portal_registered:Boolean(lead.portal_registered)||reachedStage(lead.stage,'registered'),portal_application_no:lead.portal_application_no||null,loan_needed:Boolean(lead.loan_needed),bank_name:lead.bank_name||null,quoted_price:num(lead.quoted_price),stage:lead.stage,survey_date:lead.survey_date||null,install_date:lead.install_date||null,commission_date:lead.commission_date||null,central_subsidy_received:Boolean(lead.central_subsidy_received),state_subsidy_received:Boolean(lead.state_subsidy_received),next_follow_up_at:followIso(lead.next_follow_up_at),assigned_to:lead.assigned_to||null,lost_reason:lead.stage==='lost'?lead.lost_reason||null:null,notes:lead.notes||null,...(processReady?{process:lead.process||{}}:{}),...(vendorsReady?{vendor_id:lead.vendor_id||null}:{}),...(workspaceReady&&!isPartner?{partner_user_id:lead.partner_user_id||null}:{})}
   setSaving(true)
-  const res=lead.id?await supabase.from('campaign_leads').update(payload).eq('id',lead.id).select().single():await supabase.from('campaign_leads').insert(payload).select().single()
+  const res=await saveLeadCompat(payload,p=>lead.id?supabase.from('campaign_leads').update(p).eq('id',lead.id).select().single():supabase.from('campaign_leads').insert(p).select().single())
   setSaving(false)
   if(res.error){setErr(/consumer_number/.test(res.error.message)?'A lead with this PGVCL consumer number already exists.':res.error.message);return}
-  await ensureVillage(payload.district,payload.taluka||'',payload.village||'')
+  if(lead.typedVillage)await ensureVillage(payload.district,payload.taluka||'',payload.village||'')
   flash(lead.id?'Lead saved.':'Lead added.');await load();await openLead(res.data)
  }
  async function deleteLead(){if(!lead?.id||!confirm(`Delete ${lead.full_name}? This removes the lead and its activity.`))return;const {error}=await supabase.from('campaign_leads').delete().eq('id',lead.id);if(error){setErr(error.message);return}setLead(null);flash('Lead deleted.');load()}
@@ -207,7 +214,7 @@ export default function SuryaGharCampaign(){
  const editTarget=(i:number,k:string,v:any)=>setTargets(x=>x.map((t,j)=>j===i?{...t,[k]:v}:t))
  const targetProgress=(t:any)=>{const actual=metricActual(t.metric_key,leads,camps,t.district);const pct=t.target_value?Math.min(100,Math.round(actual/t.target_value*100)):0;const daysLeft=t.due_date?Math.ceil((new Date(`${t.due_date}T23:59:59+05:30`).getTime()-now)/864e5):null;return{actual,pct,daysLeft}}
 
- const subsidy=lead?calcSuryaGharSubsidy(lead.system_kw,lead.category):null
+ const subsidy=lead?calcSuryaGharSubsidy(parseKw(lead.system_kw)||0,lead.category):null
  const calc=calcSuryaGharSubsidy(calcKw,calcCat)
 
  return <div className="rfqV2 campV1">
@@ -252,7 +259,7 @@ export default function SuryaGharCampaign(){
   </div>}
 
   {tab==='mywork'&&<MyWork leads={leads} camps={camps} docs={docs} me={me} myName={staffName(me||'')} isPartner={isPartner} openLead={openLead} whatsapp={whatsapp} go={go}/>}
-  {tab==='campday'&&(workspaceReady?<CampDayMode camps={camps} leads={leads} docs={docs} me={me} can={can} seesAll={seesAll} staffName={staffName} reload={load} setErr={setErr} flash={flash} openLead={openLead}/>:<section className="adminPanel campPanel"><p className="muted">Camp-day registration needs the staff-workspace database update. Run <code>supabase/migrations/20261210200000_campaign_staff_workspace.sql</code> in the Supabase SQL Editor, then refresh.</p></section>)}
+  {tab==='campday'&&(workspaceReady?<CampDayMode camps={camps} leads={leads} villages={villages} addVillage={ensureVillage} docs={docs} me={me} can={can} seesAll={seesAll} staffName={staffName} reload={load} setErr={setErr} flash={flash} openLead={openLead}/>:<section className="adminPanel campPanel"><p className="muted">Camp-day registration needs the staff-workspace database update. Run <code>supabase/migrations/20261210200000_campaign_staff_workspace.sql</code> in the Supabase SQL Editor, then refresh.</p></section>)}
   {tab==='queue'&&<RegistrationQueue leads={leads} staff={staff} docs={docs} can={can} seesAll={seesAll} isPartner={isPartner} me={me} openLead={openLead} reload={load} setErr={setErr} flash={flash}/>}
   {tab==='analytics'&&<CampaignAnalytics leads={leads} camps={camps} staff={staff} go={go} setErr={setErr}/>}
   {tab==='leads'&&<LeadsTable leads={leads} camps={camps} staff={staff} docs={docs} can={can} seesAll={seesAll} isPartner={isPartner} me={me} processReady={processReady} openLead={openLead} newLead={()=>openLead(blankLead())} reload={load} setErr={setErr} flash={flash} whatsapp={whatsapp} importSheet={importSheet} importing={saving} preset={preset}/>}
@@ -314,11 +321,12 @@ export default function SuryaGharCampaign(){
      <label><span>Name *</span><input value={lead.full_name} onChange={e=>setLead((x:any)=>({...x,full_name:e.target.value}))}/></label>
      <label><span>Mobile</span><input inputMode="numeric" value={lead.mobile||''} onChange={e=>setLead((x:any)=>({...x,mobile:e.target.value}))} placeholder="10 digits"/></label>
      <label><span>Camp</span><select value={lead.camp_id} onChange={e=>{const c=campById[e.target.value];setLead((x:any)=>({...x,camp_id:e.target.value,village:x.village||c?.village||'',taluka:x.taluka||c?.taluka||'',district:c?.district||x.district}))}}><option value="">No camp</option>{camps.map(c=><option key={c.id} value={c.id}>{c.camp_code} · {c.village}</option>)}</select></label>
-     <PlaceFields value={{district:lead.district,taluka:lead.taluka||'',village:lead.village||''}} villages={villages} onChange={p=>setLead((x:any)=>({...x,...p}))}/>
+     <GujaratPlaceSelects value={{district:lead.district||'',taluka:lead.taluka||'',village:lead.village||''}} teamVillages={villages} onChange={(p,typed)=>setLead((x:any)=>({...x,...p,typedVillage:typed}))}/>
+     <LeadSourceFields required={!lead.id} source={lead.lead_source||''} detail={lead.lead_source_detail||''} onChange={(src,det)=>setLead((x:any)=>({...x,lead_source:src,lead_source_detail:det}))}/>
      <label><span>PGVCL consumer no.</span><input value={lead.consumer_number||''} onChange={e=>setLead((x:any)=>({...x,consumer_number:e.target.value}))}/></label>
      <label><span>Category</span><select value={lead.category} onChange={e=>setLead((x:any)=>({...x,category:e.target.value}))}><option value="general">General</option><option value="sc">SC</option><option value="st">ST</option></select></label>
      <label><span>Avg units / month</span><input type="number" min={0} value={lead.avg_monthly_units} onChange={e=>setLead((x:any)=>({...x,avg_monthly_units:e.target.value}))}/></label>
-     <label><span>System size (kW DC)</span><select value={String(lead.system_kw)} onChange={e=>setLead((x:any)=>({...x,system_kw:e.target.value}))}><option value="">Not decided</option>{['1','1.09','2','2.18','3','4','5'].concat(['1','1.09','2','2.18','3','4','5'].includes(String(lead.system_kw))||!lead.system_kw?[]:[String(lead.system_kw)]).map(v=><option key={v} value={v}>{v} kW</option>)}</select></label>
+     <SystemSizeField key={lead.id||'new'} label="System size (kW DC)" allowEmpty value={String(lead.system_kw??'')} onChange={v=>setLead((x:any)=>({...x,system_kw:v}))}/>
     </div></section>
 
     <section className="rfqDrawerSection"><h3><Calculator size={16}/>Subsidy for this household</h3>{subsidy&&subsidy.kw>0?<SubsidyBox s={subsidy} quoted={lead.quoted_price}/>:<p className="muted">Pick a system size to see the subsidy.</p>}<div className="rfqFormGrid"><label><span>Vendor quoted price (₹)</span><input type="number" min={0} value={lead.quoted_price} onChange={e=>setLead((x:any)=>({...x,quoted_price:e.target.value}))}/></label><label className="campCheck"><input type="checkbox" checked={Boolean(lead.loan_needed)} onChange={e=>setLead((x:any)=>({...x,loan_needed:e.target.checked}))}/>Bank loan needed</label>{lead.loan_needed&&<label><span>Bank</span><input value={lead.bank_name||''} onChange={e=>setLead((x:any)=>({...x,bank_name:e.target.value}))}/></label>}</div></section>

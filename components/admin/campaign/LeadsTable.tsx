@@ -11,6 +11,7 @@ import {activeLeadFilters,currentStep,DEFAULT_LEAD_FILTERS,filterLeads,followSta
 import {chunk} from '../../../lib/web-registration-filters'
 import {ProcessChip} from './ProcessSteps'
 import {bulkStepDone,downloadDocsZip} from './bulk-actions'
+import {sourceLabel} from '../../../lib/campaign-lead-entry'
 import s from './campaign-workspace.module.css'
 
 type Can=(a:'create'|'edit'|'delete'|'export')=>boolean
@@ -18,7 +19,6 @@ type Staff={id:string;full_name:string|null;company_name?:string|null;admin_role
 type DocRow={lead_id:string;doc_type:string;status:string|null}
 const money=(n:number)=>`₹${Math.round(n).toLocaleString('en-IN')}`
 const day=(v:any)=>v?new Date(v).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}):'—'
-const SOURCES:Record<string,string>={village_camp:'Village camp',website:'Website',excel_import:'Excel import',referral:'Referral',walk_in:'Walk-in'}
 
 type Props={leads:LeadRow[];camps:any[];staff:Staff[];docs:Map<string,DocRow[]>;can:Can;seesAll:boolean;isPartner:boolean;me:string|null;processReady:boolean
  openLead:(l:any)=>void;newLead:()=>void;reload:()=>Promise<void>|void;setErr:(m:string)=>void;flash:(m:string)=>void;whatsapp:(l:any)=>void
@@ -66,7 +66,7 @@ export default function LeadsTable(p:Props){
  }
  function exportRows(rows:LeadRow[]){
   const sheet=XLSX.utils.json_to_sheet(rows.map(l=>{const d=docSummary(l,docs.get(l.id)||[]);const sub=l.system_kw?calcSuryaGharSubsidy(l.system_kw,l.category as any):null;const st=currentStep(l)
-   return {Name:l.full_name,Mobile:l.mobile||'',Village:l.village||'',Taluka:l.taluka||'',District:l.district,Camp:campById[l.camp_id||'']?.camp_code||'','Consumer no.':l.consumer_number||'',Category:(l.category||'general').toUpperCase(),'System kW':l.system_kw||'','Household pays':sub?sub.householdPays:'',Stage:stageLabel(l.stage),Step:st>9?'All done':`${st}. ${INSTALL_STEPS[st-1].title}`,'Documents':`${d.have.length}/${d.required.length}`,'Missing documents':d.missing.map(docLabel).join(', '),'Application no.':l.portal_application_no||'',Owner:staffName(l.assigned_to),Partner:staffName(l.partner_user_id),'Next follow-up':l.next_follow_up_at?String(l.next_follow_up_at).slice(0,10):'',Source:SOURCES[l.lead_source||'']||l.lead_source||'',Added:String(l.created_at).slice(0,10)}}))
+   return {Name:l.full_name,Mobile:l.mobile||'',Village:l.village||'',Taluka:l.taluka||'',District:l.district,Camp:campById[l.camp_id||'']?.camp_code||'','Consumer no.':l.consumer_number||'',Category:(l.category||'general').toUpperCase(),'System kW':l.system_kw||'','Household pays':sub?sub.householdPays:'',Stage:stageLabel(l.stage),Step:st>9?'All done':`${st}. ${INSTALL_STEPS[st-1].title}`,'Documents':`${d.have.length}/${d.required.length}`,'Missing documents':d.missing.map(docLabel).join(', '),'Application no.':l.portal_application_no||'',Owner:staffName(l.assigned_to),Partner:staffName(l.partner_user_id),'Next follow-up':l.next_follow_up_at?String(l.next_follow_up_at).slice(0,10):'',Source:l.lead_source?sourceLabel(l.lead_source):'','Source details':l.lead_source_detail||'',Added:String(l.created_at).slice(0,10)}}))
   const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'Households');XLSX.writeFile(book,`surya-ghar-households-${new Date().toISOString().slice(0,10)}.xlsx`)
   void Promise.resolve(supabase.rpc('log_admin_activity',{p_event:'export',p_module:'campaigns',p_path:'/admin/campaigns',p_description:`Exported ${rows.length} households`})).catch(()=>{})
  }
@@ -107,7 +107,7 @@ export default function LeadsTable(p:Props){
    <label>Follow-up<select value={f.follow} onChange={e=>set('follow',e.target.value as LeadFilters['follow'])}><option value="all">Any</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="none">No date set</option></select></label>
    <label>System size<select value={f.size} onChange={e=>set('size',e.target.value as LeadFilters['size'])}><option value="all">All sizes</option><option value="standard">Up to 2.18 kW</option><option value="big">3 kW+</option><option value="unknown">Not decided</option></select></label>
    <label>Category<select value={f.category} onChange={e=>set('category',e.target.value)}><option value="all">All</option><option value="general">General</option><option value="sc">SC</option><option value="st">ST</option></select></label>
-   <label>Source<select value={f.source} onChange={e=>set('source',e.target.value)}><option value="all">All sources</option>{opts.sources.map(([k,n])=><option key={k} value={k}>{SOURCES[k]||k} ({n})</option>)}</select></label>
+   <label>Source<select value={f.source} onChange={e=>set('source',e.target.value)}><option value="all">All sources</option>{opts.sources.map(([k,n])=><option key={k} value={k}>{sourceLabel(k)} ({n})</option>)}</select></label>
    <label>Added<select value={f.date} onChange={e=>set('date',e.target.value as LeadFilters['date'])}><option value="all">Any time</option><option value="today">Today</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="custom">Custom range…</option></select></label>
    {f.date==='custom'&&<><label>From<input type="date" value={f.from} onChange={e=>set('from',e.target.value)}/></label><label>To<input type="date" value={f.to} onChange={e=>set('to',e.target.value)}/></label></>}
    <label>Sort<select value={f.sort} onChange={e=>set('sort',e.target.value as LeadFilters['sort'])}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="follow">Follow-up date</option><option value="stage">Stage</option><option value="name">Name A–Z</option></select></label>
