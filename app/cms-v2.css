@@ -9,3 +9,9 @@
 .abhEdLabel{font-size:12px;font-weight:700;color:#4c5b66}.abhEdList{display:grid;gap:7px;justify-items:start}.abhEdList>.adminBtn{justify-self:start}.abhEdRow{display:flex;gap:6px;width:100%;align-items:center}.abhEdPair{display:flex;gap:6px;width:100%;align-items:flex-start;border:1px solid #e7ecef;border-radius:10px;padding:8px}.abhEdPairFields{display:grid;gap:6px;flex:1}.abhEdTools{display:flex;gap:4px;flex:none}.abhEdTools .iconBtn{padding:6px 7px}
 .abhEdToggle{display:flex;gap:9px;align-items:center;font-size:13px;font-weight:650;color:#243746}.abhEdToggle input{width:18px;height:18px;accent-color:#1d9b54}.abhEdChecks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:1100px){.abhEdGrid{grid-template-columns:1fr}}@media(max-width:640px){.abhEdTwo,.abhEdChecks{grid-template-columns:1fr}.abhEdBar{top:56px}}
+.abhEdNav{display:flex;flex-wrap:wrap;gap:6px}.abhEdNav a{border:1px solid #dce2e7;background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;color:#33424f;text-decoration:none}.abhEdNav a:hover{border-color:#1762a5;color:#1762a5}
+.abhEdBox{scroll-margin-top:140px}
+.abhLinkGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.abhLinkOut{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#f6f9fb;border:1px solid #e1e8ee;border-radius:12px;padding:10px 12px}
+.abhLinkOut code{flex:1;min-width:240px;word-break:break-all;font-size:13px}
+.abhLinkOut a{text-decoration:none;display:inline-flex;align-items:center;gap:6px}

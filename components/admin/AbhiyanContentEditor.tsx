@@ -2,15 +2,16 @@
 
 import {useEffect,useState,type ReactNode} from 'react'
 import Link from 'next/link'
-import {ArrowDown,ArrowUp,ExternalLink,Plus,RotateCcw,Save,Trash2} from 'lucide-react'
+import {ArrowDown,ArrowUp,Copy,ExternalLink,Link2,Plus,RotateCcw,Save,Trash2} from 'lucide-react'
 import {supabase} from '../../lib/supabase'
 import {DEFAULT_ABHIYAN_CONTENT,abhiyanFiller,mergeAbhiyanContent,type AbhiyanContent,type Pair} from '../../lib/abhiyan-content'
 
 const clone=<T,>(v:T):T=>JSON.parse(JSON.stringify(v))
 const SECTION_LABELS:Record<keyof AbhiyanContent['sections'],string>={stats:'Key numbers strip',steps:'4 camp steps',price:'Price breakdown',offer:'50 = 50 street-light offer',calculator:'Calculator link',included:'What is included',documents:'Documents to bring',faq:'FAQ',final:'Final call to action'}
 
+const slug=(t:string)=>`abh-${t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}`
 function Box({title,hint,children}:{title:string;hint?:string;children:ReactNode}){
- return <section className="adminPanel abhEdBox"><div className="cmsSectionHead"><div><h2>{title}</h2>{hint&&<p>{hint}</p>}</div></div><div className="abhEdBody">{children}</div></section>
+ return <section className="adminPanel abhEdBox" id={slug(title)}><div className="cmsSectionHead"><div><h2>{title}</h2>{hint&&<p>{hint}</p>}</div></div><div className="abhEdBody">{children}</div></section>
 }
 function Text({label,value,onChange,area,full=true,hint}:{label:string;value:string;onChange:(v:string)=>void;area?:boolean;full?:boolean;hint?:string}){
  return <label className={`abhEdField${full?' full':''}`}><span>{label}</span>{area?<textarea rows={3} value={value} onChange={e=>onChange(e.target.value)}/>:<input value={value} onChange={e=>onChange(e.target.value)}/>}{hint&&<small>{hint}</small>}</label>
@@ -33,6 +34,8 @@ function RowTools({i,n,onMove,onDelete}:{i:number;n:number;onMove:(d:number)=>vo
 export default function AbhiyanContentEditor({canEdit=true}:{canEdit?:boolean}){
  const [c,setC]=useState<AbhiyanContent>(clone(DEFAULT_ABHIYAN_CONTENT)),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[msg,setMsg]=useState(''),[err,setErr]=useState(''),[dirty,setDirty]=useState(false)
 
+ const [adSrc,setAdSrc]=useState('facebook'),[adType,setAdType]=useState('home'),[adName,setAdName]=useState('abhiyan_dec'),[adPage,setAdPage]=useState('/camp'),[copied,setCopied]=useState(false)
+ useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[dirty])
  useEffect(()=>{(async()=>{const {data,error}=await supabase.from('cms_settings').select('value').eq('key','abhiyan').maybeSingle();if(error)setErr(error.message);setC(mergeAbhiyanContent(data?.value));setLoading(false)})()},[])
  const up=(fn:(d:AbhiyanContent)=>void)=>{setC(prev=>{const n=clone(prev);fn(n);return n});setDirty(true);setMsg('')}
 
@@ -60,6 +63,16 @@ export default function AbhiyanContentEditor({canEdit=true}:{canEdit?:boolean}){
     <button type="button" className="adminBtn" onClick={save} disabled={!canEdit||saving||!dirty}><Save size={15}/>{saving?'Saving…':'Save & Publish'}</button>
    </div>
   </div>
+  <nav className="abhEdNav" aria-label="Jump to section">{['Ad link builder','Contact & switches','Page sections','Top of the page (hero)','Registration form','Camp steps','Price breakdown','Village offer','What is included','Documents to bring','FAQ','Final call to action','Homepage block','Subsidy calculator','Google & social sharing'].map(t=><a key={t} href={`#${slug(t)}`}>{t.replace(' (hero)','')}</a>)}</nav>
+  {(()=>{const medium={facebook:'paid_social',instagram:'paid_social',youtube:'video',google:'cpc',whatsapp:'share',poster:'qr',sms:'sms'}[adSrc]||'referral';const camp=adName.trim().toLowerCase().replace(/[^a-z0-9_-]+/g,'_')||'abhiyan';const url=`https://newindiasolar.com${adPage}?${adPage==='/camp'?`type=${adType}&`:''}utm_source=${adSrc}&utm_medium=${medium}&utm_campaign=${camp}`
+   return <section className="adminPanel abhEdBox" id={slug('Ad link builder')}><div className="cmsSectionHead"><div><h2><Link2 size={16}/> Ad link builder</h2><p>Make the link for an ad, post or poster. Registrations from it show the source and campaign in Website registrations and Analytics.</p></div></div>
+    <div className="abhEdBody abhLinkGrid">
+     <label className="abhEdField"><span>Where the link goes</span><select value={adSrc} onChange={e=>setAdSrc(e.target.value)}><option value="facebook">Facebook ad</option><option value="instagram">Instagram ad</option><option value="youtube">YouTube ad</option><option value="google">Google ad</option><option value="whatsapp">WhatsApp group / status</option><option value="poster">Poster / pamphlet (QR)</option><option value="sms">SMS</option></select></label>
+     <label className="abhEdField"><span>Page</span><select value={adPage} onChange={e=>setAdPage(e.target.value)}><option value="/camp">Abhiyan registration (/camp)</option><option value="/calculator">Subsidy calculator</option></select></label>
+     {adPage==='/camp'&&<label className="abhEdField"><span>Form opens on</span><select value={adType} onChange={e=>setAdType(e.target.value)}><option value="home">My home</option><option value="village">Camp in my village</option></select></label>}
+     <label className="abhEdField"><span>Campaign name</span><input value={adName} onChange={e=>setAdName(e.target.value)} placeholder="e.g. amreli_reel3_dec"/></label>
+     <div className="abhLinkOut"><code>{url}</code><button type="button" className="adminBtn ghost" onClick={async()=>{try{await navigator.clipboard.writeText(url);setCopied(true);setTimeout(()=>setCopied(false),2000)}catch{}}}><Copy size={14}/>{copied?'Copied':'Copy link'}</button><a className="adminBtn ghost" href={url} target="_blank" rel="noreferrer"><ExternalLink size={14}/>Test</a></div>
+    </div></section>})()}
   {msg&&<p className="abhEdMsg">{msg}</p>}{err&&<p className="abhEdErr" role="alert">{err}</p>}
   <p className="abhEdHelp">Placeholders you can use in any text: <code>{'{pay}'}</code> = {f('{pay}')}, <code>{'{pay_sc}'}</code> = {f('{pay_sc}')}, <code>{'{benchmark}'}</code> = {f('{benchmark}')}, <code>{'{subsidy}'}</code> = {f('{subsidy}')}, <code>{'{central}'}</code>, <code>{'{state}'}</code>, <code>{'{kw}'}</code>, <code>{'{phone}'}</code>, <code>{'{camps_until}'}</code>.</p>
 

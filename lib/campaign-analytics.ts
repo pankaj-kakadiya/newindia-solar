@@ -154,3 +154,11 @@ export function partnerStats(partnerIds: string[], leads: Lead[], docs: Map<stri
 }
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`
+
+/** Days the household has been waiting at its current step (since the previous step was done, or since it was added). */
+export function daysAtCurrentStep(l: Lead, now = Date.now()) {
+  const cur = processProgress(l as never).current
+  if (cur > INSTALL_STEPS.length) return null
+  const since = cur === 1 ? dayMs(l.created_at) : dayMs(l.process?.[INSTALL_STEPS[cur - 2].key]?.done_at)
+  return Number.isFinite(since) ? Math.max(0, Math.floor((now - since) / DAY)) : null
+}
