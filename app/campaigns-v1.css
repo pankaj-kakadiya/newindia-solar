@@ -304,3 +304,17 @@ td>.procChip{display:flex;width:max-content}
 .teamRoleCard:hover{border-color:#b8c6d2}.teamRoleCard:focus-visible{outline:2px solid #1762a5;outline-offset:2px}
 .teamRoleCard.on{border-color:#1762a5;box-shadow:0 0 0 2px rgba(23,98,165,.18)}
 .teamRoleCard b{display:flex;justify-content:space-between;gap:8px}.teamRoleCard em{font-style:normal;font-weight:600;font-size:12px;color:#5b6b7a}
+.procBoard .procStuck{width:fit-content;display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11px;font-weight:700;color:#a11d1d;background:#fde7e7;border-radius:99px;padding:1px 7px;margin-top:4px}
+/* subsidy calculator */
+.calcWrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.calcWrap{grid-template-columns:1fr}}
+.calcSizes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.calcSizes button{border:1px solid #dce2e7;background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;color:#33424f;cursor:pointer}
+.calcSizes button.on{background:#001733;border-color:#001733;color:#fff}
+.calcShare{margin-top:18px;border-top:1px solid #eef1f4;padding-top:14px;display:grid;gap:10px}
+.calcShare h3,.calcTableHead{display:flex;align-items:center;gap:6px;margin:0;font-size:15px}
+.calcTableHead{margin-top:18px}
+.calcMsg{white-space:pre-wrap;background:#f3f8f0;border:1px solid #dcebd3;border-radius:12px;padding:12px;margin:0;font-family:inherit;font-size:14px;line-height:1.5}
+.calcRowOn td{background:#eef5fc}
+.campBar.ovBar{position:relative;overflow:visible}
+.campPanel .linkBtn,.emptyCell .linkBtn{border:0;background:none;color:#1762a5;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}

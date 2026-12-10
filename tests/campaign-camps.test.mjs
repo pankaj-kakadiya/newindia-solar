@@ -83,3 +83,9 @@ test('target pace: on track, behind, overdue, achieved, no date',async()=>{
  assert.equal(targetPace(t,100,now).status,'done');assert.equal(targetPace({...t,due_date:'2026-12-01'},10,now).status,'overdue')
  assert.equal(targetPace({target_value:10},3,now).status,'no_date');assert.equal(targetPace({target_value:10},3,now).pct,30)
 })
+
+test('days at current step',async()=>{
+ const {daysAtCurrentStep}=await import('../lib/campaign-analytics.ts')
+ const now=Date.parse('2026-12-10T12:00:00+05:30')
+ assert.equal(daysAtCurrentStep({id:'a',stage:'lead',created_at:'2026-12-01T10:00:00+05:30'},now),9)
+})
