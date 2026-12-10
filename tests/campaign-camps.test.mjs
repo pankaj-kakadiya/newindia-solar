@@ -73,3 +73,13 @@ test('next camp IDs continue the highest Cnn and skip used ones',async()=>{
  assert.deepEqual(nextCampCodes([{camp_code:'C01'},{camp_code:'C07'},{camp_code:'AMR-1'}],3),['C08','C09','C10'])
  assert.deepEqual(nextCampCodes([{camp_code:'c99'}],1),['C100'])
 })
+
+test('target pace: on track, behind, overdue, achieved, no date',async()=>{
+ const {targetPace}=await import('../lib/campaign-targets.ts')
+ const now=new Date('2026-12-10T12:00:00+05:30')
+ const t={target_value:100,due_date:'2027-01-09',created_at:'2026-11-10T00:00:00+05:30'} // half-way in time
+ assert.equal(targetPace(t,50,now).status,'on_track');assert.equal(targetPace(t,30,now).status,'behind')
+ assert.equal(targetPace(t,30,now).daysLeft,31);assert.equal(targetPace(t,30,now).perDay,2.3)
+ assert.equal(targetPace(t,100,now).status,'done');assert.equal(targetPace({...t,due_date:'2026-12-01'},10,now).status,'overdue')
+ assert.equal(targetPace({target_value:10},3,now).status,'no_date');assert.equal(targetPace({target_value:10},3,now).pct,30)
+})
