@@ -292,3 +292,4 @@ td>.procChip{display:flex;width:max-content}
 .campHint.bad{color:#b42318}
 .campHint .linkBtn,button.linkBtn.campHint{border:0;background:none;color:#1762a5;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;text-align:left}
 .campVillageFilter{margin-bottom:6px}
+.campBadgeSelect{border:0;cursor:pointer;appearance:auto;padding-right:6px;font:inherit;font-size:12px;font-weight:800}

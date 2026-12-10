@@ -6,7 +6,7 @@ import {UserCheck,BarChart3,ClipboardCheck,ArrowRight,Building2,Globe2,Calculato
 import {supabase} from '../../../lib/supabase'
 import Toasts from '../../../components/admin/campaign/Toasts'
 import {canAdmin} from '../../../lib/adminAccess'
-import {PlaceFields,VenueFields} from '../../../components/admin/campaign/PlaceFields'
+import {VenueFields} from '../../../components/admin/campaign/PlaceFields'
 import {GujaratPlaceSelects,LeadSourceFields,SystemSizeField} from '../../../components/admin/campaign/LeadEntryFields'
 import {parseKw,saveLeadCompat} from '../../../lib/campaign-lead-entry'
 import PlacesTab from '../../../components/admin/campaign/PlacesTab'
@@ -15,6 +15,8 @@ import TeamTab from '../../../components/admin/campaign/TeamTab'
 import WebRegistrationsTab from '../../../components/admin/campaign/WebRegistrationsTab'
 import LeadsTable from '../../../components/admin/campaign/LeadsTable'
 import CampDayMode from '../../../components/admin/campaign/CampDayMode'
+import CampsTab from '../../../components/admin/campaign/CampsTab'
+import {CAMP_STATUS,KIT,PRE_EVENT} from '../../../lib/campaign-camp-filters'
 import MyWork from '../../../components/admin/campaign/MyWork'
 import RegistrationQueue from '../../../components/admin/campaign/RegistrationQueue'
 import CampaignAnalytics from '../../../components/admin/campaign/CampaignAnalytics'
@@ -36,9 +38,7 @@ const dateInput=(v:any)=>v?String(v).slice(0,10):''
 const followIso=(d:string)=>d?`${d}T10:00:00+05:30`:null
 const openStage=(s:string)=>s!=='subsidy_received'&&s!=='lost'
 const catLabel=(c:string)=>c==='sc'?'SC':c==='st'?'ST':'General'
-const campStatus:Record<string,string>={planned:'Planned',announced:'Announced',completed:'Completed',cancelled:'Cancelled'}
-const PRE_EVENT=[['sarpanch','Sarpanch / talati meeting done'],['vendor','Partner vendor price locked in writing'],['bank','Bank loan officer confirmed'],['whatsapp','WhatsApp invite posted in village groups'],['posters','Posters at dairy, ration shop, temple'],['rickshaw','Loudspeaker rickshaw round (day before)']]
-const KIT=[['demo','Demo kit: panel, inverter, ACDB + DCDB'],['pamphlets','300 pamphlets + banner'],['gr','5 printed copies of the GR'],['devices','2 phones/laptops with data + power bank'],['sound','Mic, speaker, seating, water']]
+const campStatus=CAMP_STATUS
 const blankLead=(camp?:any)=>({full_name:'',mobile:'',village:camp?.village||'',taluka:camp?.taluka||'',district:camp?.district||'Amreli',camp_id:camp?.id||'',consumer_number:'',category:'general',avg_monthly_units:'',system_kw:'2.18',portal_registered:false,portal_application_no:'',loan_needed:false,bank_name:'',quoted_price:'',stage:'lead',survey_date:'',install_date:'',commission_date:'',central_subsidy_received:false,state_subsidy_received:false,next_follow_up_at:'',assigned_to:'',lost_reason:'',notes:'',process:{},lead_source:'',lead_source_detail:'',typedVillage:false})
 const blankCamp=(n:number)=>({camp_code:`C${String(n).padStart(2,'0')}`,camp_date:'',village:'',taluka:'',district:'Amreli',venue:'',venue_id:'',new_type:'',new_name:'',status:'planned',sarpanch_name:'',sarpanch_phone:'',partner_vendor:'',bank_partner:'',attendance:'',checklist:{},notes:''})
 // Supabase returns at most 1,000 rows per request: page through larger tables.
@@ -109,8 +109,7 @@ export default function SuryaGharCampaign(){
  }
  // Villages typed on a lead, camp or venue join the directory so the next person can pick them.
  async function ensureVillage(district:string,taluka:string,village:string){
-  // The team's village directory only covers the three campaign districts.
-  if(!placesReady||!village?.trim()||!taluka||!can('create')||!['Gir Somnath','Amreli','Bhavnagar'].includes(district)||findVillage(villages,district,taluka,village))return
+  if(!placesReady||!village?.trim()||!taluka||!can('create')||findVillage(villages,district,taluka,village))return
   await supabase.from('geo_villages').insert({district,taluka,name_en:village.trim(),source:'manual'})
  }
  async function saveLead(){
@@ -193,16 +192,16 @@ export default function SuryaGharCampaign(){
    const nv={district:camp.district,taluka:camp.taluka||null,village:camp.village.trim(),venue_type:camp.new_type||'other',name:camp.new_name.trim()}
    const ins=await supabase.from('campaign_venues').insert(nv).select().single()
    const found=ins.error?venues.find(v=>v.district===nv.district&&v.village.toLowerCase()===nv.village.toLowerCase()&&v.name.toLowerCase()===nv.name.toLowerCase()):ins.data
-   if(!found){setErr(ins.error?.message||'Could not save the venue.');return}
+   if(!found){setErr(/district_check/.test(ins.error?.message||'')?'Venues outside Gir Somnath / Amreli / Bhavnagar need database update 20261210240000 first.':ins.error?.message||'Could not save the venue.');return}
    venue_id=found.id;venueName=found.name
   }
   const payload:any={camp_code:camp.camp_code.trim(),camp_date:camp.camp_date||null,village:camp.village.trim(),taluka:camp.taluka||null,district:camp.district,venue:venueName,status:camp.status,sarpanch_name:camp.sarpanch_name||null,sarpanch_phone:camp.sarpanch_phone||null,partner_vendor:camp.partner_vendor||null,bank_partner:camp.bank_partner||null,attendance:camp.attendance===''||camp.attendance==null?null:Number(camp.attendance),checklist:camp.checklist||{},notes:camp.notes||null,...(workspaceReady?{planner_id:camp.planner_id||(camp.id?null:me)}:{})}
   if(placesReady)payload.venue_id=venue_id
   setSaving(true)
-  const {error}=camp.id?await supabase.from('campaign_camps').update(payload).eq('id',camp.id):await supabase.from('campaign_camps').insert(payload)
+  const {error}=await saveLeadCompat(payload,p=>camp.id?supabase.from('campaign_camps').update(p).eq('id',camp.id).select().single():supabase.from('campaign_camps').insert(p).select().single())
   setSaving(false)
   if(error){setErr(/camp_code/.test(error.message)?'That Camp ID is already used.':error.message);return}
-  await ensureVillage(payload.district,payload.taluka||'',payload.village)
+  if(camp.typedVillage)await ensureVillage(payload.district,payload.taluka||'',payload.village)
   setCamp(null);flash('Camp saved.');load()
  }
  async function deleteCamp(){if(!camp?.id||!confirm(`Delete camp ${camp.camp_code}? Its leads stay, without a camp.`))return;const {error}=await supabase.from('campaign_camps').delete().eq('id',camp.id);if(error){setErr(error.message);return}setCamp(null);flash('Camp deleted.');load()}
@@ -273,18 +272,7 @@ export default function SuryaGharCampaign(){
   {tab==='webpage'&&<AbhiyanContentEditor canEdit={can('edit')}/>}
   {tab==='web'&&<WebRegistrationsTab can={can} flash={flash} setErr={setErr} reloadLeads={load} me={me} staff={staff} seesAll={seesAll}/>}
 
-  {tab==='camps'&&<>
-   <section className="campToolbar"><p className="muted campToolbarNote">One row per village camp. Leads link to a camp by its Camp ID.</p><div className="campToolbarActions">{can('create')&&<button className="adminBtn" onClick={()=>setCamp(blankCamp(camps.length+1))}><Plus size={16}/>Add camp</button>}</div></section>
-   <section className="adminPanel rfqTablePanel"><div className="adminTableWrap"><table className="adminTable"><thead><tr><th>Camp</th><th>Date</th><th>Village</th><th>Status</th><th>Prep</th><th className="num">Attendance</th><th className="num">Leads</th><th className="num">Registered</th><th></th></tr></thead><tbody>
-    {camps.length?camps.map(c=>{const s=campStats(c.id);const done=[...PRE_EVENT,...KIT].filter(([k])=>c.checklist?.[k]).length;return <tr key={c.id}>
-     <td><button className="rfqOpportunity" onClick={()=>setCamp({...blankCamp(0),...c,attendance:c.attendance??''})}><b>{c.camp_code}</b><span>{c.venue||'Venue not set'}</span></button></td>
-     <td>{day(c.camp_date)}</td><td>{c.village}<span className="tableSub">{[c.taluka,c.district].filter(Boolean).join(', ')}</span></td>
-     <td><span className={`campBadge ${c.status}`}>{campStatus[c.status]}</span></td>
-     <td>{done}/{PRE_EVENT.length+KIT.length}</td><td className="num">{c.attendance??'—'}</td><td className="num">{s.leads}</td><td className="num">{s.registered}</td>
-     <td className="campRowActions"><button className="iconBtn" onClick={()=>go('leads',{camp:c.id})} aria-label={`Leads from ${c.camp_code}`}><Users size={16}/></button><button className="iconBtn" onClick={()=>setCamp({...blankCamp(0),...c,attendance:c.attendance??''})} aria-label={`Open ${c.camp_code}`}><ArrowRight size={16}/></button></td>
-    </tr>}):<tr><td colSpan={9} className="emptyCell">No camps yet.</td></tr>}
-   </tbody></table></div></section>
-  </>}
+  {tab==='camps'&&<CampsTab camps={camps} staff={staff} can={can} me={me} plannerReady={workspaceReady} stats={campStats} openCamp={c=>setCamp({...blankCamp(0),...c,attendance:c.attendance??''})} newCamp={()=>setCamp(blankCamp(camps.length+1))} openLeads={id=>go('leads',{camp:id})} reload={load} setErr={setErr} flash={flash}/>}
 
   {tab==='targets'&&<section className="adminPanel campPanel"><h2><Target size={18}/>Campaign targets</h2><p className="muted">Actuals count automatically from leads and camps. Leave district empty for the whole campaign.</p>
    <div className="adminTableWrap"><table className="adminTable campTargetTable"><thead><tr><th>Metric</th><th>Label</th><th>District</th><th className="num">Target</th><th>Due date</th><th className="num">Actual</th><th className="num">Progress</th><th></th></tr></thead><tbody>
@@ -361,7 +349,7 @@ export default function SuryaGharCampaign(){
     <section className="rfqDrawerSection"><h3><Tent size={16}/>Camp details</h3><div className="rfqFormGrid">
      <label><span>Camp ID *</span><input value={camp.camp_code} onChange={e=>setCamp((x:any)=>({...x,camp_code:e.target.value}))}/></label>
      <label><span>Date</span><input type="date" value={dateInput(camp.camp_date)} onChange={e=>setCamp((x:any)=>({...x,camp_date:e.target.value}))}/></label>
-     <PlaceFields required value={{district:camp.district,taluka:camp.taluka||'',village:camp.village||''}} villages={villages} onChange={p=>setCamp((x:any)=>({...x,...p,...(p.village!==x.village||p.district!==x.district?{venue_id:'',new_name:'',new_type:''}:{})}))}/>
+     <GujaratPlaceSelects required value={{district:camp.district||'',taluka:camp.taluka||'',village:camp.village||''}} teamVillages={villages} onChange={(p,typed)=>setCamp((x:any)=>({...x,...p,typedVillage:typed,...(p.village!==x.village||p.district!==x.district?{venue_id:'',new_name:'',new_type:''}:{})}))}/>
      <label><span>Status</span><select value={camp.status} onChange={e=>setCamp((x:any)=>({...x,status:e.target.value}))}>{Object.entries(campStatus).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
      {workspaceReady&&<label><span>Camp planner</span><select value={camp.planner_id||''} onChange={e=>setCamp((x:any)=>({...x,planner_id:e.target.value}))}><option value="">Not assigned</option>{staff.filter(s=>s.admin_role!=='registration_partner').map(s=><option key={s.id} value={s.id}>{s.full_name||s.company_name||'Staff'}</option>)}</select></label>}
      {placesReady?<VenueFields place={{district:camp.district,taluka:camp.taluka||'',village:camp.village||''}} venues={venues} value={{venue_id:camp.venue_id||'',venue:camp.venue||'',new_type:camp.new_type||'',new_name:camp.new_name||''}} onChange={v=>setCamp((x:any)=>({...x,...v}))}/>:<label><span>Venue</span><input value={camp.venue||''} onChange={e=>setCamp((x:any)=>({...x,venue:e.target.value}))} placeholder="Panchayat office, temple ground…"/></label>}
