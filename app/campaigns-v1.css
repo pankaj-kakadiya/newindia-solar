@@ -288,3 +288,7 @@ td>.procChip{display:flex;width:max-content}
 .teamRights .on{background:#e3f4ea;color:#1e6b3a}.teamRights .off{background:#f1f3f5;color:#98a2ab}
 .teamLinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .teamTable select{min-height:36px;border:1px solid #dbe2e7;border-radius:9px;padding:0 8px;max-width:240px}
+/* Lead entry: place dropdowns, size and source fields */
+.campHint.bad{color:#b42318}
+.campHint .linkBtn,button.linkBtn.campHint{border:0;background:none;color:#1762a5;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;text-align:left}
+.campVillageFilter{margin-bottom:6px}

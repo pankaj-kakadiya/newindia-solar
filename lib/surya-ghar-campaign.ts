@@ -80,8 +80,10 @@ type LeadLike = { stage: string; district?: string | null; portal_registered?: b
 type CampLike = { status: string; district?: string | null }
 
 export function metricActual(metric: string, leads: LeadLike[], camps: CampLike[], district?: string | null) {
-  const L = district ? leads.filter(l => l.district === district) : leads
-  const C = district ? camps.filter(c => c.district === district) : camps
+  // "Other" covers every district outside the three campaign districts (leads can be from anywhere in Gujarat).
+  const inD = (d?: string | null) => district === 'Other' ? !(CAMPAIGN_DISTRICTS as readonly string[]).includes(d || '') || d === 'Other' : d === district
+  const L = district ? leads.filter(l => inD(l.district)) : leads
+  const C = district ? camps.filter(c => inD(c.district)) : camps
   switch (metric) {
     case 'camps_held': return C.filter(c => c.status === 'completed').length
     case 'leads': return L.length

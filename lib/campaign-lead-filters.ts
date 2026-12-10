@@ -6,7 +6,7 @@ export type LeadRow = {
   id: string; full_name: string; mobile?: string | null; village?: string | null; taluka?: string | null; district: string
   camp_id?: string | null; consumer_number?: string | null; portal_application_no?: string | null; category?: string | null
   system_kw?: number | string | null; stage: string; assigned_to?: string | null; partner_user_id?: string | null
-  next_follow_up_at?: string | null; lead_source?: string | null; created_at: string; notes?: string | null; process?: Record<string, unknown> | null
+  next_follow_up_at?: string | null; lead_source?: string | null; lead_source_detail?: string | null; created_at: string; notes?: string | null; process?: Record<string, unknown> | null
 }
 
 export type LeadFilters = {
@@ -66,7 +66,7 @@ export function filterLeads(rows: LeadRow[], f: LeadFilters, ctx: {me: string | 
       if (!(t >= from && t < to)) return false
     }
     if (text) {
-      const hay = [l.full_name, l.village, l.taluka, l.consumer_number, l.portal_application_no, l.notes].map(v => String(v || '').toLowerCase())
+      const hay = [l.full_name, l.village, l.taluka, l.consumer_number, l.portal_application_no, l.notes, l.lead_source_detail, l.district].map(v => String(v || '').toLowerCase())
       if (!hay.some(v => v.includes(text)) && !(digits.length >= 3 && String(l.mobile || '').includes(digits))) return false
     }
     return true
