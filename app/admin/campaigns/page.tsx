@@ -16,7 +16,7 @@ import WebRegistrationsTab from '../../../components/admin/campaign/WebRegistrat
 import LeadsTable from '../../../components/admin/campaign/LeadsTable'
 import CampDayMode from '../../../components/admin/campaign/CampDayMode'
 import CampsTab from '../../../components/admin/campaign/CampsTab'
-import {CAMP_STATUS,KIT,PRE_EVENT} from '../../../lib/campaign-camp-filters'
+import {CAMP_STATUS,KIT,PRE_EVENT,nextCampCodes} from '../../../lib/campaign-camp-filters'
 import MyWork from '../../../components/admin/campaign/MyWork'
 import RegistrationQueue from '../../../components/admin/campaign/RegistrationQueue'
 import CampaignAnalytics from '../../../components/admin/campaign/CampaignAnalytics'
@@ -272,7 +272,7 @@ export default function SuryaGharCampaign(){
   {tab==='webpage'&&<AbhiyanContentEditor canEdit={can('edit')}/>}
   {tab==='web'&&<WebRegistrationsTab can={can} flash={flash} setErr={setErr} reloadLeads={load} me={me} staff={staff} seesAll={seesAll}/>}
 
-  {tab==='camps'&&<CampsTab camps={camps} staff={staff} can={can} me={me} plannerReady={workspaceReady} stats={campStats} openCamp={c=>setCamp({...blankCamp(0),...c,attendance:c.attendance??''})} newCamp={()=>setCamp(blankCamp(camps.length+1))} openLeads={id=>go('leads',{camp:id})} reload={load} setErr={setErr} flash={flash}/>}
+  {tab==='camps'&&<CampsTab camps={camps} staff={staff} can={can} me={me} plannerReady={workspaceReady} stats={campStats} openCamp={c=>setCamp({...blankCamp(0),...c,attendance:c.attendance??''})} newCamp={()=>setCamp({...blankCamp(0),camp_code:nextCampCodes(camps,1)[0]})} openLeads={id=>go('leads',{camp:id})} reload={load} setErr={setErr} flash={flash}/>}
 
   {tab==='targets'&&<section className="adminPanel campPanel"><h2><Target size={18}/>Campaign targets</h2><p className="muted">Actuals count automatically from leads and camps. Leave district empty for the whole campaign.</p>
    <div className="adminTableWrap"><table className="adminTable campTargetTable"><thead><tr><th>Metric</th><th>Label</th><th>District</th><th className="num">Target</th><th>Due date</th><th className="num">Actual</th><th className="num">Progress</th><th></th></tr></thead><tbody>
@@ -289,7 +289,7 @@ export default function SuryaGharCampaign(){
    {can('edit')&&<button className="adminBtn ghost campAdd" onClick={()=>setTargets(x=>[...x,{metric_key:'registrations',label:'',target_value:50,due_date:'2026-12-31',district:'',sort_order:100+x.length}])}><Plus size={16}/>Add target</button>}
   </section>}
 
-  {tab==='places'&&(placesReady?<PlacesTab villages={villages} venues={venues} leads={leads} camps={camps} can={can} reload={load} setErr={setErr} flash={flash}/>:<section className="adminPanel campPanel"><p className="muted">The village directory and saved venues need the second campaign database update (campaign_villages_venues). Apply it in Supabase, then refresh.</p></section>)}
+  {tab==='places'&&(placesReady?<PlacesTab villages={villages} venues={venues} leads={leads} camps={camps} can={can} me={me} planCamp={pl=>setCamp({...blankCamp(0),camp_code:nextCampCodes(camps,1)[0],...pl})} reload={load} setErr={setErr} flash={flash}/>:<section className="adminPanel campPanel"><p className="muted">The village directory and saved venues need the second campaign database update (campaign_villages_venues). Apply it in Supabase, then refresh.</p></section>)}
 
   {tab==='calculator'&&<section className="adminPanel campPanel"><h2><Calculator size={18}/>Subsidy calculator</h2>
    <div className="campCalc">

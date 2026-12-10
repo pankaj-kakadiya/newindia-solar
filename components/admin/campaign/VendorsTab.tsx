@@ -2,7 +2,9 @@
 
 import {ChangeEvent,useEffect,useMemo,useState} from 'react'
 import * as XLSX from 'xlsx'
-import {Building2,ExternalLink,Mail,MessageCircle,Phone,Plus,Save,Search,Star,Trash2,Upload,UserCheck,X} from 'lucide-react'
+import {Building2,CheckSquare,Copy,Download,ExternalLink,Filter,Mail,MessageCircle,Phone,Plus,Save,Search,Square,Star,Trash2,Upload,UserCheck,X} from 'lucide-react'
+import {chunk} from '../../../lib/web-registration-filters'
+import s from './campaign-workspace.module.css'
 import {supabase} from '../../../lib/supabase'
 import {CAMPAIGN_GEO,talukasFor} from '../../../lib/gujarat-places'
 import {VENDOR_STATUSES,installsIn,portalPatch,vendorKey,vendorLinks,vendorStatusLabel,vendorsFromPortalExport,vendorsFromSheetRows,type PortalVendor} from '../../../lib/campaign-vendors'
@@ -21,7 +23,9 @@ function Stars({value}:{value:number|null}){
 export default function VendorsTab({vendors,leads,can,reload,setErr,flash,openLead,ready}:{vendors:any[];leads:any[];can:Can;reload:()=>Promise<void>;setErr:(m:string)=>void;flash:(m:string)=>void;openLead:(l:any)=>void;ready:boolean}){
  const [district,setDistrict]=useState('Amreli'),[q,setQ]=useState(''),[status,setStatus]=useState('all'),[activeOnly,setActiveOnly]=useState(true),[sort,setSort]=useState<'installs'|'rating'|'reviews'|'name'>('installs')
  const [limit,setLimit]=useState(100),[busy,setBusy]=useState(false),[vendor,setVendor]=useState<any>(null),[pick,setPick]=useState<Record<string,boolean>>({})
- useEffect(()=>{setLimit(100)},[district,q,status,activeOnly,sort])
+ const [more,setMore]=useState(false),[pg,setPg]=useState('all'),[rated,setRated]=useState('all'),[contact,setContact]=useState('all'),[work,setWork]=useState('all'),[sel,setSel]=useState<Set<string>>(new Set())
+ const districtList=useMemo(()=>{const set=new Set<string>(DISTRICTS);for(const v of vendors){for(const d of Object.keys(v.district_installs||{}))set.add(d);for(const d of v.registered_districts||[])set.add(d)}return [...set].sort((a,b)=>(DISTRICTS.includes(a)?0:1)-(DISTRICTS.includes(b)?0:1)||a.localeCompare(b))},[vendors])
+ useEffect(()=>{setLimit(100)},[district,q,status,activeOnly,sort,pg,rated,contact,work])
 
  const assigned=useMemo(()=>{const m=new Map<string,any[]>();for(const l of leads)if(l.vendor_id){const a=m.get(l.vendor_id)||[];a.push(l);m.set(l.vendor_id,a)}return m},[leads])
  const shown=useMemo(()=>{
@@ -29,9 +33,13 @@ export default function VendorsTab({vendors,leads,can,reload,setErr,flash,openLe
   return vendors.filter(v=>(status==='all'||v.status===status)
    &&(district==='all'||(v.registered_districts||[]).includes(district)||installsIn(v,district)>0||(v.service_talukas||[]).some((t:string)=>talukasFor(district).some(([en])=>en===t)))
    &&(!activeOnly||installsIn(v,district)>0||['shortlisted','approved','active'].includes(v.status))
+   &&(pg==='all'||Boolean(v.pgvcl_registered)===(pg==='yes'))
+   &&(rated==='all'||(rated==='unrated'?v.our_rating==null:rated==='4'?Number(v.our_rating)>=4:v.our_rating!=null))
+   &&(contact==='all'||(contact==='phone'?!!v.phone:!v.phone))
+   &&(work==='all'||((assigned.get(v.id)?.length||0)>0)===(work==='yes'))
    &&(!s||vendorKey(v.name).includes(sk)||`${v.contact_name||''} ${v.phone||''} ${v.email||''} ${v.address||''} ${v.brands||''}`.toLowerCase().includes(s)))
    .sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='rating'?(Number(b.portal_rating)||0)-(Number(a.portal_rating)||0)||(b.portal_reviews||0)-(a.portal_reviews||0):sort==='reviews'?(b.portal_reviews||0)-(a.portal_reviews||0):installsIn(b,district)-installsIn(a,district)||(b.portal_reviews||0)-(a.portal_reviews||0))
- },[vendors,district,q,status,activeOnly,sort])
+ },[vendors,district,q,status,activeOnly,sort,pg,rated,contact,work,assigned])
  const working=vendors.filter(v=>['shortlisted','approved','active'].includes(v.status)).length
  const unassigned=leads.filter(l=>!l.vendor_id&&l.stage!=='lost')
 
@@ -76,6 +84,31 @@ export default function VendorsTab({vendors,leads,can,reload,setErr,flash,openLe
   setPick({});flash(vendorId?`${ids.length} household${ids.length===1?'':'s'} assigned to ${vendor?.name}.`:'Household unassigned.');reload()
  }
 
+ const nMore=[pg,rated,contact,work].filter(x=>x!=='all').length
+ const ids=shown.slice(0,limit).map(v=>v.id),allSel=ids.length>0&&ids.every(i=>sel.has(i)),selRows=vendors.filter(v=>sel.has(v.id))
+ const toggle=(i:string)=>setSel(x=>{const n=new Set(x);if(n.has(i))n.delete(i);else n.add(i);return n})
+ const toggleAll=()=>setSel(x=>{const n=new Set(x);ids.forEach(i=>allSel?n.delete(i):n.add(i));return n})
+ async function bulk(patch:Record<string,any>,label:string){
+  const list=[...sel];if(!list.length)return
+  setBusy(true);let done=0
+  for(const part of chunk(list,200)){const {data,error}=await supabase.from('campaign_vendors').update(patch).in('id',part).select('id');if(error){setBusy(false);setErr(error.message);return}done+=data?.length||0}
+  setBusy(false);await reload();flash(`${done} vendor${done===1?'':'s'}: ${label}.`)
+ }
+ async function bulkDelete(){
+  const list=[...sel];if(!list.length)return
+  const busyOnes=selRows.filter(v=>(assigned.get(v.id)?.length||0)>0).length
+  if(!confirm(`Delete ${list.length} vendor${list.length===1?'':'s'}?${busyOnes?`\n\n${busyOnes} of them have households assigned: those households keep their data but lose the vendor.`:''}\n\nThis cannot be undone.`))return
+  setBusy(true);let done=0
+  for(const part of chunk(list,200)){const {data,error}=await supabase.from('campaign_vendors').delete().in('id',part).select('id');if(error){setErr(error.message);break}done+=data?.length||0}
+  setBusy(false);setSel(new Set());await reload();flash(done?`${done} vendor${done===1?'':'s'} deleted.`:'Nothing deleted: your role cannot delete vendors.')
+ }
+ function exportRows(rows:any[]){
+  const sheet=XLSX.utils.json_to_sheet(rows.map(v=>({Vendor:v.name,Status:vendorStatusLabel(v.status),'Our rating':v.our_rating??'','Portal rating':v.portal_rating??'','Portal reviews':v.portal_reviews??'',...Object.fromEntries(districtList.map(d=>[`Installed in ${d}`,installsIn(v,d)||''])),'Capacity kWp':v.capacity_kwp??'',Contact:v.contact_name||'',Phone:v.phone||'',Email:v.email||'',Address:v.address||'',Brands:v.brands||'','PGVCL registered':v.pgvcl_registered?'Yes':'','Rate ₹/kW':v.rate_per_kw??'','Talukas covered':(v.service_talukas||[]).join(', '),'Our households':assigned.get(v.id)?.length||0,Notes:v.notes||''})))
+  const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'Vendors');XLSX.writeFile(book,`surya-ghar-vendors-${new Date().toISOString().slice(0,10)}.xlsx`)
+  void Promise.resolve(supabase.rpc('log_admin_activity',{p_event:'export',p_module:'campaigns',p_path:'/admin/campaigns',p_description:`Exported ${rows.length} vendors`})).catch(()=>{})
+ }
+ async function copy(t:string){if(!t.trim()){setErr('No phone numbers in the selection.');return}try{await navigator.clipboard.writeText(t);flash('Copied.')}catch{setErr('Could not copy.')}}
+
  if(!ready)return <section className="adminPanel campPanel"><p className="muted">Vendors need the campaign_vendors database update. Run it in Supabase, then refresh.</p></section>
 
  const links=vendor?vendorLinks(vendor):null
@@ -85,16 +118,36 @@ export default function VendorsTab({vendors,leads,can,reload,setErr,flash,openLe
 
  return <>
   <section className="campToolbar">
-   <select aria-label="District" value={district} onChange={e=>setDistrict(e.target.value)}>{DISTRICTS.map(d=><option key={d} value={d}>{d}</option>)}<option value="all">All districts</option></select>
+   <select aria-label="District" value={district} onChange={e=>setDistrict(e.target.value)}>{districtList.map(d=><option key={d} value={d}>{d}</option>)}<option value="all">All districts</option></select>
    <div className="rfqSearch"><Search size={17}/><input type="search" aria-label="Search vendors" placeholder="Search vendor, contact, phone, email, brand…" value={q} onChange={e=>setQ(e.target.value)}/>{q&&<button type="button" className="placeClear" aria-label="Clear search" onClick={()=>setQ('')}><X size={15}/></button>}</div>
    <select aria-label="Status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{VENDOR_STATUSES.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>
    <select aria-label="Sort" value={sort} onChange={e=>setSort(e.target.value as any)}><option value="installs">Most installations here</option><option value="rating">Best rating</option><option value="reviews">Most reviews</option><option value="name">Name</option></select>
    <label className="campCheck"><input type="checkbox" checked={activeOnly} onChange={e=>setActiveOnly(e.target.checked)}/>Only vendors working here</label>
+   <button className={`adminBtn ghost ${s.filterBtn}`} onClick={()=>setMore(v=>!v)} aria-expanded={more}><Filter size={15}/>More filters{nMore?<span className={s.badge}>{nMore}</span>:null}</button>
    <div className="campToolbarActions">
+    {can('export')&&<button className="adminBtn ghost" onClick={()=>exportRows(shown)} disabled={!shown.length}><Download size={16}/>Excel ({IN(shown.length)})</button>}
     {can('create')&&<label className="adminBtn ghost"><Upload size={16}/>{busy?'Working…':'Import vendors'}<input hidden type="file" accept=".json,.xlsx,.xls,.csv" onChange={importFile} disabled={busy}/></label>}
     {can('create')&&<button className="adminBtn" onClick={()=>open(blank())}><Plus size={16}/>Add vendor</button>}
    </div>
   </section>
+
+  {more&&<div className={s.filterPanel}>
+   <label>PGVCL registered<select value={pg} onChange={e=>setPg(e.target.value)}><option value="all">Any</option><option value="yes">Checked: registered</option><option value="no">Not checked</option></select></label>
+   <label>Our rating<select value={rated} onChange={e=>setRated(e.target.value)}><option value="all">Any</option><option value="rated">Rated by us</option><option value="4">4★ and above</option><option value="unrated">Not rated yet</option></select></label>
+   <label>Contact<select value={contact} onChange={e=>setContact(e.target.value)}><option value="all">Any</option><option value="phone">Has a phone number</option><option value="none">No phone number</option></select></label>
+   <label>Our households<select value={work} onChange={e=>setWork(e.target.value)}><option value="all">Any</option><option value="yes">Has our households</option><option value="no">No households yet</option></select></label>
+   <button className="adminBtn ghost" onClick={()=>{setPg('all');setRated('all');setContact('all');setWork('all')}} disabled={!nMore}><X size={15}/>Clear filters</button>
+  </div>}
+
+  {sel.size>0&&<div className={s.bulkBar} role="region" aria-label="Bulk actions">
+   <b>{sel.size} selected</b><button className="adminBtn ghost" onClick={()=>setSel(new Set())}><X size={14}/>Clear</button>
+   {can('edit')&&<select value="" disabled={busy} onChange={e=>e.target.value&&bulk({status:e.target.value},`status → ${vendorStatusLabel(e.target.value)}`)} aria-label="Set status"><option value="">Set status…</option>{VENDOR_STATUSES.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select>}
+   {can('edit')&&<select value="" disabled={busy} onChange={e=>{const v=e.target.value;if(!v)return;bulk({our_rating:v==='none'?null:Number(v)},v==='none'?'rating cleared':`our rating → ${v}/5`)}} aria-label="Set our rating"><option value="">Our rating…</option>{[5,4,3,2,1].map(n=><option key={n} value={n}>{'★'.repeat(n)} {n}/5</option>)}<option value="none">— Clear rating</option></select>}
+   {can('edit')&&<select value="" disabled={busy} onChange={e=>{const v=e.target.value;if(!v)return;bulk({pgvcl_registered:v==='yes'},v==='yes'?'marked PGVCL-registered':'PGVCL mark removed')}} aria-label="PGVCL registered"><option value="">PGVCL registered…</option><option value="yes">Mark as checked</option><option value="no">Remove mark</option></select>}
+   {can('export')&&<button className="adminBtn ghost" onClick={()=>exportRows(selRows)}><Download size={14}/>Export</button>}
+   <button className="adminBtn ghost" onClick={()=>copy(selRows.map(v=>v.phone).filter(Boolean).join('\n'))}><Copy size={14}/>Copy phone numbers</button>
+   {can('delete')&&<button className={`adminBtn ${s.danger}`} disabled={busy} onClick={bulkDelete}><Trash2 size={14}/>Delete</button>}
+  </div>}
 
   <div className="rfqStats">
    <div><span>Vendors {district==='all'?'in all districts':`in ${district}`}</span><b>{IN(shown.length)}</b><small>{IN(vendors.length)} in the full list</small></div>
@@ -103,8 +156,9 @@ export default function VendorsTab({vendors,leads,can,reload,setErr,flash,openLe
    <div><span>Top here by installations</span><b className="vendTop">{shown[0]?.name||'—'}</b><small>{shown[0]?`${IN(installsIn(shown[0],district))} installed · ${shown[0].portal_rating??'–'}★ (${IN(shown[0].portal_reviews)})`:''}</small></div>
   </div>
 
-  <section className="adminPanel rfqTablePanel"><div className="adminTableWrap"><table className="adminTable vendTable"><thead><tr><th>Vendor</th><th className="num">{district==='all'?'Installations (our districts)':`Installations in ${district}`}</th><th>Portal rating</th><th>Contact</th><th>Status</th><th className="num">Our households</th><th></th></tr></thead><tbody>
-   {shown.slice(0,limit).map(v=>{const mineN=assigned.get(v.id)?.length||0;return <tr key={v.id}>
+  <section className="adminPanel rfqTablePanel"><div className="adminTableWrap"><table className="adminTable vendTable"><thead><tr><th className={s.checkCol}><button className={s.check} onClick={toggleAll} disabled={!ids.length} aria-label={allSel?'Unselect all shown':'Select all shown'}>{allSel?<CheckSquare size={17}/>:<Square size={17}/>}</button></th><th>Vendor</th><th className="num">{district==='all'?'Installations (our districts)':`Installations in ${district}`}</th><th>Portal rating</th><th>Contact</th><th>Status</th><th className="num">Our households</th><th></th></tr></thead><tbody>
+   {shown.slice(0,limit).map(v=>{const mineN=assigned.get(v.id)?.length||0,on=sel.has(v.id);return <tr key={v.id} className={on?s.selectedRow:undefined}>
+    <td className={s.checkCol}><button className={s.check} onClick={()=>toggle(v.id)} aria-pressed={on} aria-label={`${on?'Unselect':'Select'} ${v.name}`}>{on?<CheckSquare size={17}/>:<Square size={17}/>}</button></td>
     <td><button className="rfqOpportunity" onClick={()=>open(v)}><b>{v.name}</b><span>{[v.brands,v.address].filter(Boolean).join(' · ')||(v.registered_districts||[]).join(', ')||'—'}</span></button></td>
     <td className="num"><b>{IN(installsIn(v,district))}</b>{district!=='all'&&Object.keys(v.district_installs||{}).filter(d=>d!==district).length>0&&<span className="tableSub">{Object.entries(v.district_installs).filter(([d])=>d!==district).map(([d,n])=>`${d} ${IN(n)}`).join(' · ')}</span>}</td>
     <td><Stars value={v.portal_rating}/>{v.portal_reviews!=null&&<span className="tableSub">{IN(v.portal_reviews)} reviews</span>}</td>
@@ -113,7 +167,7 @@ export default function VendorsTab({vendors,leads,can,reload,setErr,flash,openLe
     <td className="num">{mineN||'—'}</td>
     <td className="campRowActions">{v.phone&&<a className="iconBtn" href={`tel:+91${String(v.phone).replace(/\D/g,'').slice(-10)}`} aria-label={`Call ${v.name}`}><Phone size={16}/></a>}{wa(v.phone)&&<a className="iconBtn" href={wa(v.phone)!} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${v.name}`}><MessageCircle size={16}/></a>}<button className="iconBtn" onClick={()=>open(v)} aria-label={`Open ${v.name}`}><Building2 size={16}/></button></td>
    </tr>})}
-   {!shown.length&&<tr><td colSpan={7} className="emptyCell">{vendors.length?'No vendors match. Untick "Only vendors working here" or clear the search.':'No vendors yet. Import the PM Surya Ghar vendor list or add one.'}</td></tr>}
+   {!shown.length&&<tr><td colSpan={8} className="emptyCell">{vendors.length?'No vendors match. Untick "Only vendors working here" or clear the search.':'No vendors yet. Import the PM Surya Ghar vendor list or add one.'}</td></tr>}
   </tbody></table></div>{shown.length>limit&&<div className="placeMore"><span className="muted">Showing {IN(limit)} of {IN(shown.length)}.</span><button className="adminBtn ghost" onClick={()=>setLimit(l=>l+200)}>Show 200 more</button><button className="adminBtn ghost" onClick={()=>setLimit(shown.length)}>Show all</button></div>}</section>
   <p className="muted campFoot">Vendor list, contacts, installations and consumer ratings from the PM Surya Ghar national portal (Registered vendors, by district). Ratings and reviews are the portal&apos;s consumer ratings. Check Google reviews and company age from each vendor&apos;s page.</p>
 

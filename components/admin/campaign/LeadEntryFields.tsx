@@ -14,7 +14,7 @@ const both=(en:string,gu?:string)=>gu&&gu!==en?`${en} (${gu})`:en
  * Saurashtra and Kachchh first. Villages the team added earlier are listed too, and a village that is
  * not in the list can be typed (onChange's second argument is then true).
  */
-export function GujaratPlaceSelects({value,teamVillages=[],onChange,required=false,disabled=false}:{value:LeadPlace;teamVillages?:VillageRow[];onChange:(p:LeadPlace,typed:boolean)=>void;required?:boolean;disabled?:boolean}){
+export function GujaratPlaceSelects({value,teamVillages=[],onChange,required=false,disabled=false,hideVillage=false}:{value:LeadPlace;teamVillages?:VillageRow[];onChange:(p:LeadPlace,typed:boolean)=>void;required?:boolean;disabled?:boolean;hideVillage?:boolean}){
  const [idx,setIdx]=useState<GeoIndex|null>(null),[failed,setFailed]=useState(false)
  const [list,setList]=useState<GeoVillage[]>([]),[loading,setLoading]=useState(false)
  const [typing,setTyping]=useState(false),[filter,setFilter]=useState('')
@@ -22,7 +22,7 @@ export function GujaratPlaceSelects({value,teamVillages=[],onChange,required=fal
  const dist=idx?.districts.find(d=>d.en===value.district)
  const tal=dist?.t.find(t=>t.en===value.taluka||campaignTaluka(dist.en,t.en)===value.taluka||squashPlace(t.en)===squashPlace(value.taluka))
  useEffect(()=>{
-  if(!dist||!tal){setList([]);return}
+  if(!dist||!tal||hideVillage){setList([]);return}
   let alive=true;setLoading(true)
   loadVillages(dist.c,tal.c).then(v=>alive&&setList([...v].sort((a,b)=>a.en.localeCompare(b.en)))).catch(()=>alive&&setList([])).finally(()=>alive&&setLoading(false))
   return()=>{alive=false}
@@ -52,7 +52,7 @@ export function GujaratPlaceSelects({value,teamVillages=[],onChange,required=fal
     {value.taluka&&!tal&&<option value={CUSTOM}>{value.taluka}</option>}
    </select>:<input disabled={disabled} required={required} value={value.taluka} onChange={e=>set({taluka:e.target.value})} placeholder="Taluka"/>}</label>
 
-  <label><span>Village{star}</span>{freeText||typed?<>
+  {!hideVillage&&<label><span>Village{star}</span>{freeText||typed?<>
     <input disabled={disabled||(!!dist&&!tal)} required={required} value={value.village} onChange={e=>set({village:e.target.value},true)} placeholder={dist&&!tal?'Choose the taluka first':'Type the village name'} autoFocus={typing}/>
     {typed&&list.length>0&&<button type="button" className="linkBtn campHint" onClick={()=>{setTyping(false);set({village:''})}}>← Pick from the list of {list.length} villages</button>}
    </>:<>
@@ -64,7 +64,7 @@ export function GujaratPlaceSelects({value,teamVillages=[],onChange,required=fal
      {team.length>0&&<optgroup label="Added by the team">{team.map(v=><option key={v.id||v.name_en} value={v.name_en}>{both(v.name_en,v.name_gu||undefined)}</option>)}</optgroup>}
      <option value={CUSTOM}>✎ Not in the list — type the name</option>
     </select>
-   </>}</label>
+   </>}</label>}
  </>
 }
 

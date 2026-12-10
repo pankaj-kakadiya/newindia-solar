@@ -109,3 +109,12 @@ export function campCounts(rows: CampRow[], stats: (id: string) => CampLeadStats
     registered: rows.reduce((n, c) => n + stats(c.id).registered, 0),
   }
 }
+
+/** Next free camp IDs (C01, C02 … or continuing the highest Cnn already used). */
+export function nextCampCodes(existing: {camp_code: string}[], count: number) {
+  const used = new Set(existing.map(c => c.camp_code.trim().toUpperCase()))
+  let n = existing.reduce((m, c) => Math.max(m, Number(/^C(\d+)$/i.exec(c.camp_code.trim())?.[1] || 0)), 0)
+  const out: string[] = []
+  while (out.length < count) {n++; const code = `C${String(n).padStart(2, '0')}`; if (!used.has(code)) out.push(code)}
+  return out
+}
