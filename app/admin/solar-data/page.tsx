@@ -69,8 +69,10 @@ export default function SolarMarketData(){
  const at=(d:string,level:string)=>rows.filter(r=>r.snapshot_date===d&&r.level===level)
  const india=at(snap,'india')[0]
  const states=useMemo(()=>at(snap,'state').sort((a,b)=>b.installations-a.installations),[rows,snap])
- const guj=states.find(s=>s.name.toLowerCase()==='gujarat')
- const gujRank=guj?states.indexOf(guj)+1:0
+ const gujState=states.find(s=>s.name.toLowerCase()==='gujarat')
+ const gujRank=gujState?states.indexOf(gujState)+1:0
+ // Snapshots saved without the all-states table still have every Gujarat district: their sum is the state total.
+ const guj=useMemo(()=>{if(gujState)return gujState;const d=at(snap,'district').filter(r=>r.state.toLowerCase()==='gujarat');if(!d.length)return undefined;return d.reduce((a,r)=>({...a,applications:a.applications+r.applications,installations:a.installations+r.installations,households:a.households+r.households,capacity_mw:a.capacity_mw+r.capacity_mw,subsidy_lakh:a.subsidy_lakh+r.subsidy_lakh}),{snapshot_date:snap,level:'state',state:'Gujarat',name:'Gujarat',applications:0,installations:0,households:0,capacity_mw:0,subsidy_lakh:0} as PmsgRow)},[gujState,rows,snap])
  const districts=useMemo(()=>districtInsights(at(snap,'district').filter(r=>r.state.toLowerCase()==='gujarat'),at(prevDate,'district')),[rows,snap,prevDate])
  const discoms=useMemo(()=>districtInsights(at(snap,'discom').filter(r=>r.state.toLowerCase()==='gujarat'),at(prevDate,'discom')).sort((a,b)=>b.installations-a.installations),[rows,snap,prevDate])
  const ours=(d:string)=>{const L=leads.filter(l=>l.district===d);return{leads:L.length,registered:L.filter(l=>l.portal_registered||reachedStage(l.stage,'registered')).length,commissioned:L.filter(l=>reachedStage(l.stage,'commissioned')).length}}
@@ -83,8 +85,9 @@ export default function SolarMarketData(){
  async function saveSnapshot(){
   if(!parsed?.rows.length)return
   setSaving(true);setErr('')
-  const groups=[...new Set(parsed.rows.map(r=>`${r.level}|${r.state}`))]
-  for(const g of groups){const [level,state]=g.split('|');const {error}=await supabase.from('pmsg_stats').delete().eq('snapshot_date',pasteDate).eq('level',level).ilike('state',state);if(error){setSaving(false);setErr(error.message);return}}
+  // District and DISCOM tables replace one state's rows; the all-states table replaces every state and the India total.
+  const groups=[...new Set(parsed.rows.map(r=>r.level==='state'||r.level==='india'?`${r.level}|`:`${r.level}|${r.state}`))]
+  for(const g of groups){const [level,state]=g.split('|');let del=supabase.from('pmsg_stats').delete().eq('snapshot_date',pasteDate).eq('level',level);if(state)del=del.ilike('state',state);const {error}=await del;if(error){setSaving(false);setErr(error.message);return}}
   const {error}=await supabase.from('pmsg_stats').insert(parsed.rows)
   setSaving(false)
   if(error){setErr(error.message);return}
@@ -115,16 +118,16 @@ export default function SolarMarketData(){
    </section>
 
    {importOpen&&<section className="adminPanel campPanel"><h2><ClipboardPaste size={18}/>Add a portal snapshot</h2>
-    <p className="muted">On pmsuryaghar.gov.in open Reports → State/UT-wise Progress, click Gujarat, then District Info (or Discom Info). Select the whole table from its title down, copy, and paste it here. Repeat for the other table. Pasting again for the same date replaces that date&apos;s figures.</p>
+    <p className="muted">On pmsuryaghar.gov.in open Reports → State/UT-wise Progress, click Gujarat, then District Info (or Discom Info). Select the whole table from its title down, copy, and paste it here. Repeat for the other table. A &quot;State-wise Data for India&quot; table (one row per state plus an India row) fills the state ranking. Pasting again for the same date replaces that date&apos;s figures.</p>
     <div className="solarImport"><label className="solarInline"><span>Snapshot date</span><input type="date" value={pasteDate} onChange={e=>setPasteDate(e.target.value)}/></label>
      <textarea aria-label="Pasted portal table" rows={8} value={paste} onChange={e=>setPaste(e.target.value)} placeholder={'District-wise Data for Gujarat\nDistrict\tAPPLICATION (No.)\tINSTALLATION (No.)\tHOUSEHOLD COVERED (No.)\tINSTALLATION CAPACITY (MW)\tSUBSIDY RELEASED(Lakhs)\nAhmedabad\t1,31,428\t1,04,934\t2,48,682\t441.17\t76,266.99'}/>
-     {parsed&&<p className={parsed.rows.length?'campHint ok':'campHint'}>{parsed.rows.length?`${parsed.rows.length} ${parsed.rows[0].level} rows for ${parsed.rows[0].state} ready`:'No rows recognised yet.'}{parsed.skipped.length?` · ${parsed.skipped.length} lines not recognised`:''}</p>}
+     {parsed&&<p className={parsed.rows.length?'campHint ok':'campHint'}>{parsed.rows.length?`${parsed.rows.length} rows ready (${(['district','discom','state','india'] as const).map(l=>[l,parsed.rows.filter(r=>r.level===l).length] as const).filter(([,n])=>n).map(([l,n])=>`${n} ${l==='india'?'India total':l==='state'?'states':l==='discom'?'DISCOM':'district'}`).join(', ')})`:'No rows recognised yet.'}{parsed.skipped.length?` · ${parsed.skipped.length} lines not recognised`:''}</p>}
      <div><button className="adminBtn" disabled={!parsed?.rows.length||saving} onClick={saveSnapshot}><Save size={16}/>{saving?'Saving…':'Save snapshot'}</button></div></div>
    </section>}
 
    {!snap?<section className="adminPanel campPanel"><p className="muted">No portal data yet.</p></section>:<>
    <div className="rfqStats">
-    <div><span>Gujarat installations</span><b>{IN(guj?.installations)}</b><small>{IN(guj?.applications)} applications · rank #{gujRank} of {states.length} states</small></div>
+    <div><span>Gujarat installations</span><b>{IN(guj?.installations)}</b><small>{IN(guj?.applications)} applications{gujRank?` · rank #${gujRank} of ${states.length} states`:''}</small></div>
     <div><span>Gujarat capacity</span><b>{IN(guj?.capacity_mw,0)} MW</b><small>{india?`${pct((guj?.capacity_mw||0)/india.capacity_mw)} of India's ${IN(india.capacity_mw,0)} MW`:''}</small></div>
     <div><span>Pending applications</span><b>{IN(Math.max((guj?.applications||0)-(guj?.installations||0),0))}</b><small>Applied, not yet installed: the open market</small></div>
     <div><span>Subsidy released</span><b>{guj?cr(guj.subsidy_lakh):'—'}</b><small>{IN(guj?.households)} households covered</small></div>
