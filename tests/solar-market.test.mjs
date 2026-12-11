@@ -69,3 +69,12 @@ test('growth since the 22 Oct state scheme, with the pre-baseline gap estimated'
  assert.equal(s.districts.find(d=>d.name==='Botad').newApplications,0,'a district missing from the baseline counts no growth')
  assert.ok(campPriority(a)>campPriority(s.districts.find(d=>d.name==='Bhavnagar')))
 })
+
+test('parses the all-states table into state rows and an India total',()=>{
+ const text=`State-wise Data for India\nState\tAPPLICATION (No.)\tINSTALLATION (No.)\tHOUSEHOLD COVERED (No.)\tINSTALLATION CAPACITY (MW)\tSUBSIDY RELEASED(Lakhs)\nIndia\t8803145\t6148328\t7223985\t21148.84\t3942457.01\nGUJARAT\t1185260\t983880\t1382918\t3676.61\t704483.17\nANDAMAN and NICOBAR ISLANDS\t889\t730\t749\t2.39\t524.00\n\nDistrict-wise Data for Gujarat\nDistrict\tAPPLICATION (No.)\tINSTALLATION (No.)\tHOUSEHOLD COVERED (No.)\tINSTALLATION CAPACITY (MW)\tSUBSIDY RELEASED(Lakhs)\nAmreli\t39,453\t29,505\t30,198\t98.04\t20,287.61`
+ const {rows,skipped}=parsePortalTable(text,'2026-12-12')
+ assert.equal(skipped.length,0)
+ assert.deepEqual(rows.map(r=>[r.level,r.state,r.name]),[['india','India','India'],['state','Gujarat','Gujarat'],['state','Andaman and Nicobar Islands','Andaman and Nicobar Islands'],['district','Gujarat','Amreli']])
+ assert.equal(rows[1].installations,983880)
+ assert.equal(rows[1].subsidy_lakh,704483.17)
+})

@@ -14,6 +14,9 @@ export type PmsgRow = {
   subsidy_lakh: number
 }
 
+/** The portal writes most state names in capitals ("GUJARAT", "ANDAMAN and NICOBAR ISLANDS"); show them in title case. */
+export const stateLabel = (s: string) => /[a-z]/.test(s.replace(/\b(and|of|the)\b/g, '')) ? s : s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\b(And|Of|The)\b/g, w => w.toLowerCase()).replace(/^the\b/, 'The')
+
 const num = (s: unknown) => {
   const n = Number(String(s ?? '').replace(/[₹,\s]/g, ''))
   return Number.isFinite(n) ? n : NaN
@@ -23,6 +26,8 @@ const num = (s: unknown) => {
  * Parses a table copied from the PM Surya Ghar portal (State/UT-wise Progress → District Info or
  * Discom Info): a title line such as "District-wise Data for Gujarat" or "All Discoms Data for Gujarat",
  * a header row, then tab-separated rows of name, applications, installations, households, MW, subsidy (₹ lakh).
+ * A "State-wise Data for India" table (State, then the same five columns, with an "India" total row) is read
+ * as one 'state' row per state/UT and one 'india' row.
  * Also accepts CSV with the same column order. Returns the rows and the lines it could not read.
  */
 export function parsePortalTable(text: string, snapshotDate: string, fallbackState = 'Gujarat'): { rows: PmsgRow[]; skipped: string[] } {
@@ -33,15 +38,23 @@ export function parsePortalTable(text: string, snapshotDate: string, fallbackSta
   const rows: PmsgRow[] = []
   const skipped: string[] = []
   for (const line of lines) {
-    const title = line.match(/^(District-wise|All Discoms) Data for (.+)$/i)
-    if (title) { level = /discom/i.test(title[1]) ? 'discom' : 'district'; state = title[2].trim(); continue }
+    const title = line.match(/^(District-wise|All Discoms|State-wise) Data for (.+)$/i)
+    if (title) { level = /discom/i.test(title[1]) ? 'discom' : /state/i.test(title[1]) ? 'state' : 'district'; state = title[2].trim(); continue }
     if (/^(district|discom name|state)\b.*application/i.test(line) || /^name\b/i.test(line)) { subsidyInCrore = /\(cr\)/i.test(line); if (/^discom/i.test(line)) level = 'discom'; continue }
     const cells = line.includes('\t') ? line.split('\t') : line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, ''))
     if (cells.length < 6) { skipped.push(line); continue }
     const [name, ...rest] = cells
     const [a, i, h, mw, sub] = rest.slice(-5).map(num)
     if (!name.trim() || [a, i, h, mw, sub].some(v => Number.isNaN(v))) { skipped.push(line); continue }
-    rows.push({ snapshot_date: snapshotDate, level, state, name: name.trim().replace(/\s+/g, ' '), applications: a, installations: i, households: h, capacity_mw: mw, subsidy_lakh: subsidyInCrore ? Math.round(sub * 100 * 100) / 100 : sub })
+    const clean = name.trim().replace(/\s+/g, ' ')
+    if (level === 'state') {
+      // "State-wise Data for India": one row per state or UT, plus an "India" (all-India) total row.
+      const isIndia = /^(all )?india$/i.test(clean)
+      const label = isIndia ? 'India' : stateLabel(clean)
+      rows.push({ snapshot_date: snapshotDate, level: isIndia ? 'india' : 'state', state: label, name: label, applications: a, installations: i, households: h, capacity_mw: mw, subsidy_lakh: subsidyInCrore ? Math.round(sub * 100 * 100) / 100 : sub })
+      continue
+    }
+    rows.push({ snapshot_date: snapshotDate, level, state, name: clean, applications: a, installations: i, households: h, capacity_mw: mw, subsidy_lakh: subsidyInCrore ? Math.round(sub * 100 * 100) / 100 : sub })
   }
   return { rows, skipped }
 }
