@@ -141,6 +141,12 @@ const navGroups: NavGroup[] = [
         module: "campaigns",
       },
       {
+        href: "/admin/warranty",
+        label: "Warranty & Service",
+        icon: ShieldCheck,
+        module: "warranty",
+      },
+      {
         href: "/admin/customers",
         label: "Customer CRM",
         icon: Users,

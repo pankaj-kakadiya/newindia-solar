@@ -27,6 +27,7 @@ export const hrefModule:Record<string,string>={
   '/admin/campaigns':'campaigns',
   '/admin/solar-data':'campaigns',
   '/admin/quotations':'campaigns',
+  '/admin/warranty':'warranty',
   '/admin/support':'support',
   '/admin/customers':'customers',
   '/admin/products':'products',
