@@ -8,6 +8,7 @@ const STATIC_PAGES: {path: string; priority: number; changeFrequency: 'daily' | 
   {path: '/', priority: 1, changeFrequency: 'daily'},
   {path: '/saurashtra-solar-abhiyan', priority: 0.95, changeFrequency: 'weekly'},
   {path: '/solar-subsidy-calculator', priority: 0.9, changeFrequency: 'monthly'},
+  {path: '/warranty', priority: 0.7, changeFrequency: 'monthly'},
   {path: '/shop', priority: 0.9, changeFrequency: 'daily'},
   {path: '/categories', priority: 0.8, changeFrequency: 'weekly'},
   {path: '/bulk-order', priority: 0.7, changeFrequency: 'monthly'},
