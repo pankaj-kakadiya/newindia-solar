@@ -18,6 +18,7 @@ import StoreFooter from '../../../components/StoreFooter'
 import {COMBO_SLUG_PREFIX} from '../../../lib/category-pages'
 import {isStorefrontProduct} from '../../../lib/storefront-scope'
 import {trackAddToCart, trackViewItem} from '../../../lib/track'
+import {readableText} from '../../../lib/readable-text'
 
 const money=(n:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2}).format(n)
 function productKind(product:any):'combo'|'acdb'|'dcdb'|'other'{
@@ -138,7 +139,7 @@ export default function Product(){
       </div>
 
       <div className="pdBuy">
-        <p className="pdLead">{p.short_description||p.description||'Reliable New India Solar component engineered for solar installation projects.'}</p>
+        <p className="pdLead">{readableText(p.short_description||p.description)||'Reliable New India Solar component engineered for solar installation projects.'}</p>
         <div className="pdMeta"><span className={stock>0?'stock':'out'}><CheckCircle2/>{stock>0?`In stock (${stock} ${unit})`:'Available on request'}</span><span>GST {gst}%</span>{p.warranty_months?<span>{p.warranty_months} month warranty</span>:null}<span>MOQ {p.min_order_qty||1} {v?.unit||'pcs'}</span><span>{Number(p.lead_time_days)>0?`Lead time ${p.lead_time_days} days`:'Confirm dispatch time'}</span></div>
 
         {variants.length>1&&<div className="pdVariants"><label>Choose Variant</label><div>{variants.map((x:any)=>{const base=Number(x.selling_price||0);return <button key={x.id} className={x.id===v?.id?'active':''} onClick={()=>{setVariantId(x.id);setQty(minQty)}}><b>{x.title||x.sku}</b><span>{money(gstPrice(base,gst))} incl. GST</span></button>})}</div></div>}
@@ -157,7 +158,7 @@ export default function Product(){
 
     <section className="container pdInfo">
       <div className="pdTabs" role="tablist"><button className={tab==='overview'?'active':''} onClick={()=>setTab('overview')}><CheckCircle2/>Overview</button><button className={tab==='specifications'?'active':''} onClick={()=>setTab('specifications')}><Wrench/>Specifications</button><button className={tab==='box'?'active':''} onClick={()=>setTab('box')}><Box/>In the Box</button><button className={tab==='downloads'?'active':''} onClick={()=>setTab('downloads')}><Download/>Downloads</button></div>
-      {tab==='overview'&&<div className="pdTabContent pdOverview"><div><h2>Product Overview</h2><p>{p.description||p.short_description||'New India Solar component designed for dependable solar installation projects.'}</p></div><div className="pdMiniList"><h3>Applications</h3>{applications.map((x:string)=><span key={x}><CheckCircle2/>{x}</span>)}</div><div className="pdMiniList"><h3>Key Features</h3>{(features.length?features:['Project-ready build','Quality checked','Reliable solar application']).map((x:string)=><span key={x}><CheckCircle2/>{x}</span>)}</div></div>}
+      {tab==='overview'&&<div className="pdTabContent pdOverview"><div><h2>Product Overview</h2><p>{readableText(p.description||p.short_description)||'New India Solar component designed for dependable solar installation projects.'}</p></div><div className="pdMiniList"><h3>Applications</h3>{applications.map((x:string)=><span key={x}><CheckCircle2/>{x}</span>)}</div><div className="pdMiniList"><h3>Key Features</h3>{(features.length?features:['Project-ready build','Quality checked','Reliable solar application']).map((x:string)=><span key={x}><CheckCircle2/>{x}</span>)}</div></div>}
       {tab==='specifications'&&<div className="pdTabContent"><div className="pdSpecGrid">{Object.entries({...specs,...attrs}).length?Object.entries({...specs,...attrs}).map(([k,val]:any)=><div key={k}><span>{k.replaceAll('_',' ')}</span><b>{String(val)}</b></div>):<p>No structured specifications have been added yet.</p>}</div></div>}
       {tab==='box'&&<div className="pdTabContent"><div className="pdBoxList">{p.inclusions?.length?p.inclusions.map((x:string)=><span key={x}><PackageCheck/>{x}</span>):<p>Box contents will be confirmed for this product.</p>}</div></div>}
       {tab==='downloads'&&<div className="pdTabContent"><div className="pdDownloads">{p.datasheet_url?<Link href={p.datasheet_url} target="_blank"><FileText/><div><b>Product Datasheet</b><span>Open technical datasheet</span></div><Download/></Link>:null}{p.installation_guide_url?<Link href={p.installation_guide_url} target="_blank"><FileText/><div><b>Installation Guide</b><span>Open installation instructions</span></div><Download/></Link>:null}{!p.datasheet_url&&!p.installation_guide_url&&<p>No downloads have been uploaded yet.</p>}</div></div>}

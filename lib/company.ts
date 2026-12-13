@@ -9,6 +9,9 @@ export const COMPANY = {
   postalCode: '395010',
   country: 'India',
   website: 'newindiasolar.com',
+  phone: '+91 99099 77507',
+  phoneHref: 'tel:+919909977507',
+  whatsapp: '919909977507',
 } as const
 
 export const COMPANY_ADDRESS = `${COMPANY.addressLine1}, ${COMPANY.addressLine2}, ${COMPANY.city}, ${COMPANY.state} ${COMPANY.postalCode}, ${COMPANY.country}`
