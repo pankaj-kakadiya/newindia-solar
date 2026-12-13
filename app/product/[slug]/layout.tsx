@@ -37,9 +37,19 @@ function titleFor(product: ProductSEO) {
 
 /** Search results show about 60 characters: drop trailing " | …" parts, then cut at a word. */
 function fitTitle(title: string, max = 65) {
-  let out = title.replace(/\s+/g, ' ').trim()
-  while (out.length > max && out.includes(' | ')) out = out.slice(0, out.lastIndexOf(' | ')).trim()
-  return clampText(out, max)
+  const clean = title.replace(/\s+/g, ' ').trim()
+  if (clean.length <= max) return clean
+  // Drop the brand suffix first, then keep as many leading parts as fit; the next part is cut at a word.
+  const parts = clean.split(' | ').map(x => x.trim()).filter(x => x && x.toLowerCase() !== SITE_NAME.toLowerCase())
+  let out = ''
+  for (const part of parts) {
+    const next = out ? `${out} | ${part}` : part
+    if (next.length <= max) { out = next; continue }
+    const room = max - (out ? out.length + 3 : 0)
+    if (room >= 18) out = out ? `${out} | ${clampText(part, room)}` : clampText(part, max)
+    break
+  }
+  return out || clampText(clean, max)
 }
 
 export async function generateMetadata({params}: PageProps): Promise<Metadata> {
