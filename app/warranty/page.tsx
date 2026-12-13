@@ -3,7 +3,7 @@ import WarrantyPortal from '../../components/warranty/WarrantyPortal'
 import {SITE_URL} from '../../lib/seo'
 
 const title = 'Warranty & Service Claim | વોરંટી અને સર્વિસ – New India Solar'
-const description = 'Claim warranty or service for solar panels, inverter, ACDB/DCDB, structure, wiring, net meter or a free service visit. Track your claim online. New India Solar handles the manufacturer for you.'
+const description = 'Claim warranty or service for solar panels, inverter, ACDB/DCDB, wiring or net meter. Track your claim online. New India Solar deals with the manufacturer.'
 
 export const metadata: Metadata = {
   title: {absolute: title},

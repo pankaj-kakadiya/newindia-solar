@@ -1,6 +1,7 @@
 import type {Metadata} from 'next'
 import type {ReactNode} from 'react'
 import {cache} from 'react'
+import {clampText, readableText} from '../../../lib/readable-text'
 import {SITE_NAME, SITE_URL, activeVariants, breadcrumbJsonLd, jsonLdString, plainText, priceWithGst, productCategory, productUrl, readPublic, sortedImages} from '../../../lib/seo'
 
 export const dynamic = 'force-dynamic'
@@ -29,9 +30,16 @@ const loadProduct = cache(async (slug: string): Promise<ProductSEO | null> => {
 /** Readable title: keeps the admin SEO title but avoids an all-caps search result. */
 function titleFor(product: ProductSEO) {
   const custom = product.seo_title?.trim()
-  if (custom && custom !== custom.toUpperCase()) return custom
+  if (custom && custom !== custom.toUpperCase()) return fitTitle(custom)
   const name = product.name.trim()
-  return `${name.length > 70 ? `${name.slice(0, 67).trimEnd()}…` : name} | ${SITE_NAME}`
+  return fitTitle(`${name} | ${SITE_NAME}`)
+}
+
+/** Search results show about 60 characters: drop trailing " | …" parts, then cut at a word. */
+function fitTitle(title: string, max = 65) {
+  let out = title.replace(/\s+/g, ' ').trim()
+  while (out.length > max && out.includes(' | ')) out = out.slice(0, out.lastIndexOf(' | ')).trim()
+  return clampText(out, max)
 }
 
 export async function generateMetadata({params}: PageProps): Promise<Metadata> {
@@ -40,7 +48,7 @@ export async function generateMetadata({params}: PageProps): Promise<Metadata> {
   // An unavailable catalogue must not publish a made-up product or index a hold/draft.
   if (!product) return {title: 'Product unavailable | New India Solar', robots: {index: false, follow: false}}
   const title = titleFor(product)
-  const description = plainText(product.seo_description || product.short_description || product.name, 300)
+  const description = clampText(readableText(plainText(product.seo_description || product.short_description || product.name, 600)), 160)
   const canonical = productUrl(product.slug)
   const image = sortedImages(product)[0]
   const images = image ? [{url: image, alt: product.name}] : []

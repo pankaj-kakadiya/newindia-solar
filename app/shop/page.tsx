@@ -7,7 +7,7 @@ import './catalogue-v2.css'
 
 export const metadata: Metadata = {
   title: 'Buy Solar ACDB, DCDB & Combo Boxes Online | New India Solar',
-  description: 'Buy solar ACDB, DCDB and ACDB + DCDB combo boxes for 1–6 kW single phase rooftop solar. Compare ratings, GST-inclusive prices and order online or request bulk pricing.',
+  description: 'Buy solar ACDB, DCDB and combo boxes for 1–6 kW single phase rooftop solar. Compare ratings and GST-inclusive prices, order online or ask for bulk pricing.',
   alternates: {canonical: '/shop'},
 }
 export default function ShopPage() {

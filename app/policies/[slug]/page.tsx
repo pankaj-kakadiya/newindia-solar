@@ -18,7 +18,7 @@ const policies:Record<string,{title:string;summary:string;updated:string;section
   {title:'Orders and quotations',body:['An order is subject to successful validation, availability and acceptance. Project, bulk and custom requirements may require a separate quotation, approved BOM and production confirmation.','Product illustrations are representative and are not electrical drawings, engineering approvals or confirmed prices.']},
   {title:'Safe installation',body:['Electrical and solar protection products must be selected and installed by appropriately qualified professionals in accordance with applicable standards, manufacturer instructions and site conditions.']},
  ]},
- shipping:{title:'Shipping & Delivery Policy',summary:'How dispatch, delivery details and project shipments are handled.',updated:'17 September 2026',sections:[
+ shipping:{title:'Shipping & Delivery Policy',summary:'How New India Solar dispatches orders, shares delivery details and handles project and bulk shipments across India, with checks to do on arrival.',updated:'17 September 2026',sections:[
   {title:'Delivery coverage',body:['We support delivery requirements across India, subject to serviceability, product type, quantity and carrier availability. Enter a complete and accurate delivery address and GST details where required.']},
   {title:'Dispatch and delivery estimates',body:['Availability and dispatch timing depend on current stock, order verification and payment or commercial approval. Custom-built, bulk and project orders follow the lead time confirmed in their quotation or order communication.','Delivery estimates are indicative and may change because of carrier, weather, access, regulatory or other circumstances outside direct control.']},
   {title:'Receiving an order',body:['Inspect outer packaging and item count on arrival. Record visible damage or shortage with photographs and the carrier acknowledgement, then report it promptly through your account or the Project RFQ/contact flow with the order reference.']},
@@ -30,7 +30,7 @@ const policies:Record<string,{title:string;summary:string;updated:string;section
  ]},
  warranty:{title:'Warranty & Product Support',summary:'How to obtain support for a product issue and what information is needed for assessment.',updated:'17 September 2026',sections:[
   {title:'Coverage',body:['Warranty terms depend on the product, manufacturer and confirmed order or quotation. Product-specific documentation or the accepted commercial offer governs where provided.']},
-  {title:'Support request',body:['Keep the invoice, product label and serial or batch details where available. Submit the order reference, installation date, site conditions, issue description and supporting photographs through your account or Project RFQ/contact flow.']},
+  {title:'Support request',body:['Keep the invoice, product label and serial or batch details where available. Submit the order reference, installation date, site conditions, issue description and supporting photographs on the Warranty & service claim page (newindiasolar.com/warranty). You get a claim number and can track every step there. You can also reach us through your account or the contact page.']},
   {title:'Assessment',body:['Support may require remote checks, return inspection or manufacturer review. Damage caused by incorrect selection, installation, wiring, ratings, misuse, modification, external events or normal wear may fall outside product warranty terms.']},
  ]},
 }
